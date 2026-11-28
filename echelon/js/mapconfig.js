@@ -119,7 +119,7 @@
             '<div class="mc-thumb" style="--h:' + m.hue + '">' + thumb + '<div class="mc-shade"></div>' +
             (m.bot ? '<span class="mc-badge" title="Bots are enabled on this map"><i class="fas fa-robot"></i>BOTS</span>' : '') +
             (m.found ? '<span class="mc-badge mc-new" title="Found in your game files; not in Map Config yet. Click to add it' + (m.src ? ' (game types from the ' + m.src + ')' : ' (no .arena file or readme listed its game types)') + '"><i class="fas fa-folder-open"></i>NOT ADDED</span>' : '') +
-            (m.nf ? '<span class="mc-badge mc-nf" title="This map is not in your game files folder"><i class="fas fa-exclamation-triangle"></i>NO FILE</span>' : '') +
+            (m.nf ? '<span class="mc-badge mc-nf" title="This map is in none of your game folders"><i class="fas fa-exclamation-triangle"></i>NO FILE</span>' : (m.pf ? '<span class="mc-badge mc-pf" title="' + esc('Missing in: ' + m.pf.join(', ')) + '"><i class="fas fa-exclamation-triangle"></i>' + m.pf.length + ' FOLDER' + (m.pf.length === 1 ? '' : 'S') + '</span>' : '')) +
             '<div class="mc-modes">' + pills + '</div></div>' +
             '<div class="mc-body"><div class="mc-name" title="' + esc(m.name) + '"><span>' + esc(prefix) + '</span>' + esc(rest) + '</div>' +
             '<div class="mc-meta"><span title="Time limit"><i class="far fa-clock"></i>' + m.tl + ' min</span>' +
@@ -433,43 +433,85 @@
         });
     }
 
-    /* ------------------------------------------------------------ maps that are not in the game files folder */
+    /* ------------------------------------------------------------ maps that are missing from game folders */
     var dlBox = $('mc-dl');
     if (dlBox && D.dl && D.dl.on) {
-        var dlText = $('mc-dl-text'), dlGo = $('mc-dl-go'), missing = [];
+        var dlText = $('mc-dl-text'), dlGo = $('mc-dl-go'), dlReview = $('mc-dl-review'), dlPanel = $('mc-dl-panel');
+        var missing = [], folders = [];
         var send = function (fields) {
             return fetch(window.ECH.path + D.endpoints.download, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': window.ECH.csrf, 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() })
                 .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'The server answered with an error (HTTP ' + r.status + ').' }; }); });
         };
+        var chosen = function () {
+            var out = [];
+            Array.prototype.forEach.call(dlPanel.querySelectorAll('input[type=checkbox]'), function (c) { if (c.checked) { out.push(parseInt(c.dataset.i, 10)); } });
+            return out;
+        };
+        var panelHtml = function () {
+            return folders.map(function (f) {
+                var n = f.missing.length;
+                return '<div class="mc-dl-folder"><label><input type="checkbox" data-i="' + f.i + '"' + (f.writable && n ? ' checked' : ' disabled') + '> <strong>' + esc(f.name) + '</strong></label> <code>' + esc(f.path) + '</code> &mdash; ' +
+                    (n ? '<strong>' + n + '</strong> missing' : '<i class="fas fa-check-circle text-success"></i> complete') + ' <span class="text-muted">(' + f.pk3 + (f.pk3 === 1 ? ' file' : ' files') + ')</span>' +
+                    (f.writable ? '' : ' <span class="text-warning" title="The web server user cannot write to this folder"><i class="fas fa-lock"></i> read only</span>') +
+                    (n ? ' <a href="#" class="mc-dl-show" data-i="' + f.i + '">show maps</a><div class="mc-dl-list" id="mc-dl-list-' + f.i + '" hidden>' + f.missing.map(esc).join('<br>') + '</div>' : '') + '</div>';
+            }).join('');
+        };
         var shown = function (info) {
             missing = info.missing || [];
-            var set = {}; missing.forEach(function (n) { set[n.toLowerCase()] = 1; });
-            MAPS.forEach(function (m) { m.nf = !m.found && !!set[m.name.toLowerCase()]; });
+            folders = info.folders || [];
+            var none = {}, part = {};
+            (info.none || []).forEach(function (n) { none[n.toLowerCase()] = 1; });
+            folders.forEach(function (f) { f.missing.forEach(function (n) { var k = n.toLowerCase(); (part[k] = part[k] || []).push(f.name); }); });
+            MAPS.forEach(function (m) {
+                var k = m.name.toLowerCase();
+                m.nf = !m.found && !!none[k];
+                m.pf = (!m.found && !none[k] && part[k]) ? part[k] : null;
+            });
             render();
             if (!missing.length) { dlBox.hidden = true; return; }
             dlBox.hidden = false;
-            var n = missing.length, base = '<strong>' + n + '</strong> map' + (n === 1 ? ' is' : 's are') + ' not in your game files folder (marked NO FILE). ';
+            var many = folders.length > 1, n = missing.length;
+            var anyWritable = folders.some(function (f) { return f.writable && f.missing.length; });
+            var base = '<strong>' + n + '</strong> map' + (n === 1 ? ' is' : 's are') + (many ? ' missing from at least one of your <strong>' + folders.length + '</strong> game folders' : ' not in your game folder') + ' (marked NO FILE' + (many ? ' or with the number of folders that lack them' : '') + '). ';
+            dlPanel.innerHTML = panelHtml();
+            dlReview.hidden = !many;
+            if (!many) { dlPanel.hidden = true; }
             if (!D.dl.sources) { dlText.innerHTML = base + (D.dl.settings ? 'Add a download site under <a href="settings-maps.php#map-downloads">Settings &gt; Maps &amp; World Map</a> to fetch them.' : 'Ask an administrator to set up a download site.'); dlGo.hidden = true; }
-            else if (!info.writable) { dlText.innerHTML = base + 'The web server may not write to <code>' + esc(info.folder) + '</code>, so they cannot be saved there.'; dlGo.hidden = true; }
-            else { dlText.innerHTML = base + 'Echelon can download them from your download site.'; dlGo.hidden = false; }
+            else if (!anyWritable) { dlText.innerHTML = base + 'The web server may not write to ' + (many ? 'the folders that lack them' : '<code>' + esc(info.folder) + '</code>') + ', so they cannot be saved there.'; dlGo.hidden = true; }
+            else { dlText.innerHTML = base + 'Echelon can download them from your download site' + (many ? ' into the folders ticked under &ldquo;Review by folder&rdquo; (all that can be written to, by default).' : '.'); dlGo.hidden = false; }
         };
+        dlReview.addEventListener('click', function () { dlPanel.hidden = !dlPanel.hidden; });
+        dlPanel.addEventListener('click', function (e) {
+            var a = e.target.closest('a.mc-dl-show'); if (!a) { return; }
+            e.preventDefault();
+            var l = $('mc-dl-list-' + a.dataset.i); l.hidden = !l.hidden; a.textContent = l.hidden ? 'show maps' : 'hide maps';
+        });
         send({ t: 'status' }).then(function (r) { if (r.ok) { shown(r); } });
         dlGo.addEventListener('click', function () {
-            var queue = missing.slice(), ok = 0, bad = [];
+            var pick = folders.length > 1 ? chosen() : folders.map(function (f) { return f.i; });
+            if (!pick.length) { dlText.innerHTML = 'Tick at least one folder to download into (Review by folder).'; dlPanel.hidden = false; return; }
+            // each map goes only to the ticked folders that lack it
+            var queue = [];
+            missing.forEach(function (name) {
+                var t = pick.filter(function (i) { return folders[i].missing.some(function (x) { return x.toLowerCase() === name.toLowerCase(); }); });
+                if (t.length) { queue.push({ name: name, targets: t.join(',') }); }
+            });
+            var total = queue.length, ok = 0, copies = 0, bad = [];
             dlGo.disabled = true;
             (function next() {
                 if (!queue.length) {
-                    dlText.innerHTML = 'Downloaded <strong>' + ok + '</strong> map' + (ok === 1 ? '' : 's') + (bad.length ? '; ' + bad.length + ' could not be found: ' + esc(bad.slice(0, 3).join('; ')) + (bad.length > 3 ? '; ...' : '') : '.');
+                    dlText.innerHTML = 'Downloaded <strong>' + ok + '</strong> map' + (ok === 1 ? '' : 's') + (copies !== ok ? ' (' + copies + ' copies in total)' : '') + (bad.length ? '; ' + bad.length + ' problem' + (bad.length === 1 ? '' : 's') + ': ' + esc(bad.slice(0, 3).join('; ')) + (bad.length > 3 ? '; ...' : '') : '.');
                     dlGo.disabled = false;
-                    if (ok) { setTimeout(function () { location.reload(); }, bad.length ? 5000 : 1500); }
+                    if (ok) { setTimeout(function () { location.reload(); }, bad.length ? 6000 : 1500); }
                     return;
                 }
-                var name = queue.shift();
-                dlText.innerHTML = 'Downloading <strong>' + esc(name) + '</strong> (' + (missing.length - queue.length) + ' of ' + missing.length + ')&hellip;';
-                send({ t: 'get', name: name }).then(function (r) {
-                    if (r.ok) { ok++; } else { bad.push(name + ': ' + (r.error || 'failed')); }
+                var job = queue.shift();
+                dlText.innerHTML = 'Downloading <strong>' + esc(job.name) + '</strong> (' + (total - queue.length) + ' of ' + total + ')&hellip;';
+                send({ t: 'get', name: job.name, targets: job.targets }).then(function (r) {
+                    if (r.ok) { ok++; copies += (r.dirs || []).length; (r.failed || []).forEach(function (f) { bad.push(job.name + ' in ' + f[0] + ': ' + f[1]); }); }
+                    else { bad.push(job.name + ': ' + (r.error || 'failed')); }
                     next();
-                }).catch(function () { bad.push(name + ': connection lost'); next(); });
+                }).catch(function () { bad.push(job.name + ': connection lost'); next(); });
             })();
         });
     }

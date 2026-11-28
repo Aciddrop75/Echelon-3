@@ -11,7 +11,7 @@
    * `echelon-db.sql.gz` — the Echelon database (`ech_*` tables), exact bytes
    * `b3-<id>-mapconfig.sql.gz` — the map table of each game (B3) database
    * `revert.sh` — a copy of the revert script, ready to run
-4. **Builds Echelon 3 in a private folder** next to the old one, keeps your `inc/config.php` (database login and salts — never changed), your map pictures (`images/maps`), your mapcycle links (`mapcycle`), GeoLite2/GeoIP data, log file and any extra plugin folders, and checks that every PHP file runs on this server's PHP.
+4. **Builds Echelon 3 in a private folder** next to the old one, keeps your `inc/config.php` (database login and salts — never changed), your map pictures (`images/maps`), your uploaded logo (`images/custom`), your mapcycle links (`mapcycle`), GeoLite2/GeoIP data, log file and any extra plugin folders, and checks that every PHP file runs on this server's PHP.
 5. **Switches** the folders (a split second) and **upgrades the database** with `sql/echelon-upgrade.sql` (adds columns/permissions, deletes nothing).
 6. **Checks the result.** If anything fails after the switch, the old folder is put back automatically.
 
@@ -67,7 +67,7 @@ location ~ \.(log|sql|bak|inc|sh|ini)$                  { deny all; }
 location ~ /\.ht                                        { deny all; }
 ```
 
-**Permissions** the installer sets: code `root:<web group>` 644/755, `inc/config.php` 640, and the web group may write `lib/`, `images/maps/` and `mapcycle/` (needed for logs, the GeoLite2 download, map pictures and the mapcycle links).
+**Permissions** the installer sets: code `root:<web group>` 644/755, `inc/config.php` 640, and the web group may write `lib/`, `images/maps/`, `images/custom/` and `mapcycle/` (needed for logs, the GeoLite2 download, map pictures, your uploaded logo and the mapcycle links).
 
 **Mapcycle files** are chosen in the site (Settings > Maps & World Map > Mapcycle files). The web server user also needs write access to the game server's real mapcycle files, e.g. `chown urt:www-data mapcycle_ctf.txt && chmod 664 mapcycle_ctf.txt`. You can also make a link yourself: `ln -s /home/urt/.q3a/q3ut4/mapcycle_ctf.txt /var/www/html/echelon/mapcycle/ctf.txt`.
 
@@ -92,3 +92,17 @@ Once the MaxMind details are saved (Settings > Maps & World Map), the database c
 ## Doing it by hand instead
 
 Everything the script does is plain files and SQL; `INSTALL-WINDOWS.md` lists the manual steps (they apply to Linux too — use `mysqldump`, `tar`/`cp` and `mysql < installer/sql/echelon-upgrade.sql`).
+
+## E-mail (optional but recommended)
+
+Echelon sends three kinds of mail: the registration key when you add a user, the sample message from **My Account, Email Test**, and (if enabled) the password link. Without working mail everything else still works - you simply pass registration links on yourself (Echelon shows the link after it creates a key).
+
+1. Open `echelon/inc/config.php` and find the block headed **E-mail** (a fresh install has it commented out; on an upgraded site paste it in from `install/config.txt` or `inc/config_sample.php`). Remove the leading `//` from the lines and fill them in:
+   - `board_email` is the From address. It must be a real mailbox on your mail server.
+   - `smtp_host` is your mail server's name, exactly as on its certificate (for example `mail.example.com`). Leave it empty to use the server's own mail program (PHP `mail()`), which needs sendmail or Postfix installed.
+   - `smtp_port`: `587` (STARTTLS, the normal choice), `465` (SSL - also set `smtp_secure` to `'ssl'`), or `25` (usually no login).
+   - `smtp_username` / `smtp_password`: the mailbox login, usually the full address.
+   - Keep `smtp_verify_peer` and `smtp_verify_peer_name` on `true`. Set both to `false` only if your mail server uses a self-signed certificate.
+2. The web server's PHP needs the **openssl** extension (`php -m | grep openssl`) for ports 587 and 465.
+3. Log in, open **My Account**, and press **Email Test**. Administrators also see a line there that says how mail will be sent. A green message means the mail server accepted the test; a red one explains what to fix (wrong password, certificate, closed port, refused From address).
+4. If the test is accepted but nothing arrives, the problem is on the mail server side: check the spam folder, that the sending server's SPF/DKIM records exist in DNS, and the mail server's own log.

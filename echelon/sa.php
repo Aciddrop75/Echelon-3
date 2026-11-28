@@ -49,7 +49,7 @@ if($t_param == 'user') :
     } else {
         ## Setup information vars ##
         $username = $result[0];
-        $display = $result[1];
+        $display = echClean($result[1]);
         $email = $result[2];
         $ip = $result[3];
         $group = $result[4];
@@ -85,8 +85,8 @@ if($t_param == 'edituser') :
     } else {
         ## Setup information vars ##
         $u_username = $result[0];
-        $u_display = $result[1];
-        $u_email = $result[2];
+        $u_display = echClean($result[1]);
+        $u_email = echClean($result[2]);
         $u_group_id = $result[3];
     }
 	
@@ -120,10 +120,10 @@ if($t_param == 'perms-group') :
 
     $group_info = $dbl->getGroupInfo($group_id);
 
-    $group_name = $group_info[0];
+    $group_name = echClean($group_info[0]);
     $group_perms = $group_info[1];
     $page = "perms";
-    $page_title = $group_name." Group";
+    $page_title = $group_info[0]." Group"; // header.php escapes the title
 
 endif;
 
@@ -166,10 +166,10 @@ if($is_edit_user) :
                     <select class="form-control" name="group" id="group">
                         <?php foreach($ech_groups as $group) :
                             if($group['id'] == $u_group_id) {
-                                echo '<option value="'.$group['id'].'" selected="selected">'.$group['display'].'</option>';
+                                echo '<option value="'.$group['id'].'" selected="selected">'.echClean($group['display']).'</option>';
                             }
                             else {
-                                echo '<option value="'.$group['id'].'">'.$group['display'].'</option>';
+                                echo '<option value="'.$group['id'].'">'.echClean($group['display']).'</option>';
                             }
                         endforeach; ?>
                     </select>
@@ -222,7 +222,7 @@ if($is_edit_user) :
         <tbody>
             <tr>
                 <th>Name</th>
-                <td><?php echo  tableClean($username); ?></td>
+                <td><?php echo  echClean($username); ?></td>
                 <th>Display Name</th>
                 <td><?php echo $display; ?></td>
             </tr>
@@ -312,7 +312,7 @@ if($is_edit_user) :
                         $alter = "odd";
                     }
                     $id = $group['id'];
-                    $name = $group['display'];
+                    $name = echClean($group['display']);
 
                     $name_link = echGroupLink($id, $name);
 
@@ -517,8 +517,8 @@ EOD;
 		
 		foreach($users_data['data'] as $users): // get data from query and loop
                     $id = $users['id'];
-                    $name = $users['display'];
-                    $group = $users['namep'];
+                    $name = echClean($users['display']);
+                    $group = echClean($users['namep']);
                     $email = $users['email'];
 
                     $time_add = date($tformat, $users['first_seen']);
@@ -528,7 +528,7 @@ EOD;
 
                     $token_del = genFormToken('del'.$id);
                     $name_link = echUserLink($id, $name);
-                    $user_img_link = echUserLink($id, '<i class="fas fa-eye"></i>', $name);
+                    $user_img_link = echUserLink($id, $name, $name, '<i class="fas fa-eye"></i>');
                     $user_edit_link = editUserLink($id, $name);
                     $user_del_link = delUserLink($id, $token_del);
 
@@ -588,7 +588,7 @@ EOD;
                 <select class="form-control" name="group">
                     <?php 
                         foreach($ech_groups as $group) :
-                            echo '<option value="'.$group['id'].'">'.$group['display'].'</option>';
+                            echo '<option value="'.$group['id'].'">'.echClean($group['display']).'</option>';
                         endforeach; ?>
                 </select>
 
@@ -725,9 +725,9 @@ EOD;
                 $id = $bl['id'];			
                 $ip = $bl['ip'];
                 $active = $bl['active'];
-                $reason = $bl['reason'];	
+                $reason = echClean($bl['reason']);	
                 $time_add = $bl['time_add'];
-                $admin = $bl['display']; // admin's name
+                $admin = echClean($bl['display']); // admin's name
 
                 $time_add = date($tformat, $time_add);
                 $ip = ipLink($ip);		

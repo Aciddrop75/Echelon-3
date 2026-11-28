@@ -13,11 +13,13 @@ $e = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES); };
 $servers = $dbl->getServers($game);
 $mapcycleFile = !empty($servers) ? trim((string) $servers[0]['mapcyclefile']) : '';
 
-$saved_dirs = (string) geoCfg('map_pk3_dir', '');
+$folders_now = mapGameFolders($mapcycleFile);
 $dirs_now = mapPk3Dirs($mapcycleFile);
 $suggest = mapPk3Suggestions($mapcycleFile);
 $pk3_total = 0;
-foreach ($dirs_now as $d) { $pk3_total += count((array) glob($d . '/*.[pP][kK]3')); }
+foreach ($folders_now as $f) { $pk3_total += $f['pk3']; }
+$folders_json = array();
+foreach ($folders_now as $f) { $folders_json[] = array('label' => $f['label'], 'path' => $f['path'], 'src' => $f['src'], 'exists' => $f['exists'], 'readable' => $f['readable'], 'writable' => $f['writable'], 'pk3' => $f['pk3']); }
 
 $provider_pref = geoCfg('geo_provider', '');
 $mm = geoMmdbInfo();
@@ -38,6 +40,8 @@ $dl_sources = (string) geoCfg('map_dl_sources', '');
 $dl_lan = geoCfg('map_dl_lan', '0') === '1';
 $dl_max = (int) geoCfg('map_dl_max_mb', '200');
 $dl_writable = $dirs_now && mapDlTargetDir($dirs_now) !== '';
+$dl_readonly = array();
+foreach ($folders_now as $f) { if ($f['readable'] && !$f['writable']) { $dl_readonly[] = $f['path']; } }
 
 $mcf_slots = mapcycleOverview($mapcycleFile);
 $mcf_dir_ok = is_dir(mapcycleDir()) ? is_writable(mapcycleDir()) : is_writable(rtrim(ECH_ROOT, '/\\'));
@@ -63,44 +67,50 @@ require 'inc/header.php';
     </div>
 </div>
 
-<section class="card">
-    <div class="card-header"><h5>1. Game files <small class="ml-2">for map pictures</small></h5></div>
+<section class="card" id="map-folders">
+    <div class="card-header"><h5>1. Game folders <small class="ml-2">where your maps are, for pictures, missing-map checks and downloads</small></h5></div>
     <div class="card-body">
-        <p>Every map file (<code>.pk3</code>) contains the picture the game shows for that map. Tell Echelon which folder your game files are in and it will take the pictures from them, so you do not have to upload each one.</p>
+        <p>Every map file (<code>.pk3</code>) lives in a game folder, usually named <code>q3ut4</code>. If this machine runs more than one game server, add each server's folder here. Echelon takes map pictures from all of them, shows which maps each folder is missing, and can download a missing map into every folder that needs it.</p>
 
-        <div class="field">
-            <label for="sm-dirs">Game files folder</label>
-            <textarea class="form-control" id="sm-dirs" rows="2" spellcheck="false" placeholder="<?php echo $e($mapcycleFile !== '' ? dirname($mapcycleFile) : '/home/urt/.q3a/q3ut4'); ?>"><?php echo $e(str_replace('|', "\n", $saved_dirs)); ?></textarea>
-            <small class="form-hint text-muted">The full path of the folder that holds the <code>.pk3</code> files &mdash; usually named <code>q3ut4</code>. One folder per line (the folder with the downloaded maps and the one with the game's own maps, if they are different). It has to be on the same machine as this website and readable by the web server.</small>
+        <div class="table-responsive">
+            <table class="table table-sm mb-2" id="sm-folders-table">
+                <thead><tr><th style="width:24%">Name <small class="text-muted">(optional)</small></th><th>Folder on this server</th><th style="width:22%">Status</th><th style="width:44px"></th></tr></thead>
+                <tbody id="sm-folders-rows"></tbody>
+            </table>
+        </div>
+        <div class="d-flex flex-wrap align-items-center mb-3" style="gap:10px">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="sm-folder-add"><i class="fas fa-plus mr-1"></i> Add a folder</button>
+            <small class="text-muted">The full path, for example <code>/home/urt/GameServer/q3ut4</code>. It has to be on the same machine as this website and readable by the web server user<?php echo $dirs_now ? '' : ' (' . $e(mapcycleWebUser()) . ')'; ?>.</small>
         </div>
 
-        <?php if ($suggest) : ?>
-        <div class="mb-3" id="sm-suggest">
-            <span class="text-muted mr-2" style="font-size:13px">Found on this server:</span>
-            <?php foreach ($suggest as $s) : ?>
-                <button type="button" class="mc-chip" data-path="<?php echo $e($s); ?>" style="--c:#0ca678"><?php echo $e($s); ?></button>
+        <div class="mb-3" id="sm-suggest" <?php echo $suggest ? '' : 'hidden'; ?>>
+            <span class="text-muted mr-2" style="font-size:13px">Found on this server, not added yet:</span>
+            <span id="sm-suggest-list">
+            <?php foreach ($suggest as $s2) : ?>
+                <button type="button" class="mc-chip" data-path="<?php echo $e($s2['path']); ?>" title="<?php echo $e($s2['why'] . ' - ' . $s2['pk3'] . ' map files'); ?>" style="--c:#0ca678"><?php echo $e($s2['path']); ?> <span class="n"><?php echo (int) $s2['pk3']; ?> file<?php echo (int) $s2['pk3'] === 1 ? '' : 's'; ?></span></button>
             <?php endforeach; ?>
+            </span>
         </div>
-        <?php endif; ?>
 
         <div class="d-flex flex-wrap align-items-center" style="gap:10px">
-            <button type="button" class="btn btn-primary" id="sm-save-dirs"><i class="fas fa-save mr-1"></i> Save folder</button>
+            <button type="button" class="btn btn-primary" id="sm-save-dirs"><i class="fas fa-save mr-1"></i> Save folders</button>
             <button type="button" class="btn btn-outline-secondary" id="sm-save-scan"><i class="fas fa-magic mr-1"></i> Save and get map pictures</button>
             <span class="text-muted" id="sm-dirs-msg" style="font-size:13px">
-                <?php if ($dirs_now) : ?><i class="fas fa-check-circle text-success"></i> <?php echo $pk3_total; ?> map file<?php echo $pk3_total === 1 ? '' : 's'; ?> found.
+                <?php if ($dirs_now) : ?><i class="fas fa-check-circle text-success"></i> <?php echo count($dirs_now); ?> folder<?php echo count($dirs_now) === 1 ? '' : 's'; ?>, <?php echo $pk3_total; ?> map file<?php echo $pk3_total === 1 ? '' : 's'; ?> found.
                 <?php else : ?>No folder is set yet.<?php endif; ?>
             </span>
         </div>
         <?php if (!$ext_zip || !$ext_gd) : ?>
             <div class="alert alert-warning mt-3 mb-0">This server's PHP is missing <?php echo implode(' and ', array_filter(array(!$ext_zip ? '<code>zip</code>' : '', !$ext_gd ? '<code>gd</code>' : ''))); ?> (install <?php echo implode(' and ', array_filter(array(!$ext_zip ? 'php-zip' : '', !$ext_gd ? 'php-gd' : ''))); ?>), which map pictures need.</div>
         <?php endif; ?>
+        <script type="application/json" id="sm-folders-data"><?php echo json_encode(array('folders' => $folders_json, 'max' => MAP_FOLDERS_MAX), JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE); ?></script>
     </div>
 </section>
 
 <section class="card" id="map-downloads">
-    <div class="card-header"><h5>2. Map downloads <small class="ml-2">fetch missing maps into the game files folder</small></h5></div>
+    <div class="card-header"><h5>2. Map downloads <small class="ml-2">fetch missing maps into your game folders</small></h5></div>
     <div class="card-body">
-        <p>When a map in Map Config has no <code>.pk3</code> in your game files folder, Echelon can download it from a site you trust. Enter the address of the map file with <code>{map}</code> where the map name goes, one site per line; they are tried in order.</p>
+        <p>When a map in Map Config has no <code>.pk3</code> in one of your game folders, Echelon can download it from a site you trust and save it into every folder that is missing it (you choose which folders on the Map Config page). Enter the address of the map file with <code>{map}</code> where the map name goes, one site per line; they are tried in order.</p>
 
         <div class="field">
             <label for="sm-dl-sources">Download sites</label>
@@ -128,10 +138,11 @@ require 'inc/header.php';
         <?php if (!$ext_curl || !$ext_zip) : ?>
             <div class="alert alert-warning mt-3 mb-0">Downloading needs <?php echo implode(' and ', array_filter(array(!$ext_curl ? '<code>curl</code>' : '', !$ext_zip ? '<code>zip</code>' : ''))); ?> in this server's PHP (install <?php echo implode(' and ', array_filter(array(!$ext_curl ? 'php-curl' : '', !$ext_zip ? 'php-zip' : ''))); ?>).</div>
         <?php endif; ?>
-        <?php if ($dirs_now && !$dl_writable) : ?>
-            <div class="alert alert-warning mt-3 mb-0">The web server user (<?php echo $e(mapcycleWebUser()); ?>) is not allowed to write to <code><?php echo $e($dirs_now[0]); ?></code>, so maps cannot be saved there. For example: <code>sudo chown <?php echo $e(mapcycleWebUser()); ?> <?php echo $e($dirs_now[0]); ?></code></div>
+        <?php if ($dirs_now && $dl_readonly) : ?>
+            <div class="alert alert-warning mt-3 mb-0">The web server user (<?php echo $e(mapcycleWebUser()); ?>) is not allowed to write to <?php echo count($dl_readonly) === 1 ? 'this folder' : 'these folders'; ?>, so maps cannot be saved <?php echo count($dl_readonly) === 1 ? 'there' : 'in them'; ?>:
+                <?php foreach ($dl_readonly as $ro) : ?><div><code><?php echo $e($ro); ?></code> &mdash; for example <code>sudo chown <?php echo $e(mapcycleWebUser()); ?> <?php echo $e($ro); ?></code></div><?php endforeach; ?></div>
         <?php elseif (!$dirs_now) : ?>
-            <div class="alert alert-info mt-3 mb-0">Set the game files folder in section 1 first: that is where downloaded maps are saved.</div>
+            <div class="alert alert-info mt-3 mb-0">Add a game folder in section 1 first: that is where downloaded maps are saved.</div>
         <?php endif; ?>
         <p class="text-muted mt-3 mb-0" style="font-size:12.5px">Echelon only downloads maps listed in Map Config, only over http(s), refuses addresses that point at this computer unless you allow them above, checks that the file really is a map and never replaces a file that is already there. Only download from sites you trust, and respect the map authors' licences.</p>
     </div>

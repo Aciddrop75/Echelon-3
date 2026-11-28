@@ -2,9 +2,10 @@
 /**
  * Fill in map pictures from the maps' own .pk3 files (their level shots). AJAX, JSON answer.
  *
- *  t=scan    look through the .pk3 files on the server (MAP_PK3_DIR, or the folder of the Mapcycle File)
+ *  t=scan    look through the .pk3 files on the server (every game folder: the saved list, MAP_PK3_DIR, the servers' Mapcycle File folders)
  *  t=upload  take the pictures from an uploaded .pk3 / .zip (field "pk3")
- *  t=setdir  save the folder(s) that hold the .pk3 files (field "dirs", one path per line); scan=1 also extracts
+ *  t=folders list the game folders (saved, found through the servers) and suggestions of folders to add
+ *  t=setdir  save the list of game folders (field "folders" = JSON [{label, path}]; or "dirs" = paths to add); scan=1 also extracts
  * Optional: id (only this map), replace=1 (replace pictures that exist already). Header X-CSRF-Token.
  */
 $auth_name = 'mapconfig';
@@ -22,29 +23,54 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     mcxJson(false, array('error' => 'POST required.'), 405);
 }
 csrfCheck(true);
+session_write_close(); // the work below can take a while: release the session lock so the rest of Echelon keeps responding
 
 $t = $_POST['t'] ?? '';
 
+if ($t === 'folders') { // the list for Settings: what is saved, what Echelon found by itself, and what could be added
+    $servers = $dbl->getServers($game);
+    $mc = !empty($servers) ? trim((string) $servers[0]['mapcyclefile']) : '';
+    $out = array();
+    foreach (mapGameFolders($mc) as $f) { $out[] = $f + array('name' => mapFolderName($f)); }
+    mcxJson(true, array('folders' => $out, 'suggest' => mapPk3Suggestions($mc)));
+}
+
 if ($t === 'setdir') {
-    $lines = preg_split('/\r\n|\r|\n|\|/', (string) ($_POST['dirs'] ?? ''));
-    $clean = array();
-    foreach ($lines as $l) {
-        if (trim($l) === '') { continue; }
-        list($p, $err) = mapPathClean($l);
-        if ($p === null) { mcxJson(false, array('error' => htmlspecialchars(trim($l), ENT_QUOTES) . ': ' . $err)); }
-        $clean[] = $p;
+    // "folders" = JSON [{label, path}, ...]; "dirs" = plain text, one path per line (the quick box on the Map Config page)
+    $items = array();
+    if (isset($_POST['folders'])) {
+        $j = json_decode((string) $_POST['folders'], true);
+        if (!is_array($j)) { mcxJson(false, array('error' => 'The folder list was not understood.'), 400); }
+        foreach ($j as $row) {
+            if (!is_array($row)) { continue; }
+            $items[] = array('label' => (string) ($row['label'] ?? ''), 'path' => (string) ($row['path'] ?? ''));
+        }
+    } else {
+        foreach (preg_split('/\r\n|\r|\n|\|/', (string) ($_POST['dirs'] ?? '')) as $l) { $items[] = array('label' => '', 'path' => $l); }
+        // the quick box adds to the list (it must not drop the folders that have names)
+        $keep = mapFolderStore();
+        $items = array_merge($keep, $items);
     }
-    $clean = array_values(array_unique($clean));
-    $value = implode('|', $clean);
-    if (strlen($value) > 250) { mcxJson(false, array('error' => 'Too many folders: the list has to fit in 250 characters.')); }
-    $dbl->saveSetting('map_pk3_dir', $value);
-    $config['cosmos']['map_pk3_dir'] = $value; // so the scan below sees it
-    $dirs = array();
-    foreach ($clean as $d) { $dirs[] = array('path' => $d, 'pk3' => count((array) glob($d . '/*.[pP][kK]3'))); }
+    $clean = array(); $seen = array();
+    foreach ($items as $it) {
+        if (trim($it['path']) === '' && trim($it['label']) === '') { continue; }
+        if (trim($it['path']) === '') { continue; }
+        list($p, $err) = mapPathClean($it['path']);
+        if ($p === null) { mcxJson(false, array('error' => htmlspecialchars(trim($it['path']), ENT_QUOTES) . ': ' . $err)); }
+        $key = DIRECTORY_SEPARATOR === '\\' ? strtolower($p) : $p;
+        if (isset($seen[$key])) { continue; }
+        $seen[$key] = true;
+        $clean[] = array('label' => $it['label'], 'path' => $p);
+    }
+    if (count($clean) > MAP_FOLDERS_MAX) { mcxJson(false, array('error' => 'Too many folders: the most Echelon keeps is ' . MAP_FOLDERS_MAX . '.')); }
+    mapFolderSave($clean);
+    echLog('mapconfig', 'Game folders saved: ' . implode(' | ', array_map(function ($c) { return $c['path']; }, $clean)));
+    $dirs = array(); $paths = array();
+    foreach ($clean as $c) { $dirs[] = array('path' => $c['path'], 'pk3' => count((array) glob($c['path'] . '/*.[pP][kK]3'))); $paths[] = $c['path']; }
     if (!empty($_POST['scan'])) {
         $names = array();
         foreach ($db->getMapconfigs() as $m) { $names[] = $m['mapname']; }
-        $r = mapPk3Scan($clean, $names, false);
+        $r = mapPk3Scan(mapPk3Dirs(''), $names, false); // every folder, including the ones found through the servers
         mcxJson(true, array('dirs' => $dirs, 'saved' => $r['saved'], 'missing' => $r['missing'], 'errors' => $r['errors'], 'files' => $r['files']));
     }
     mcxJson(true, array('dirs' => $dirs));

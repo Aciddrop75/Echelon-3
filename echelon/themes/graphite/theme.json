@@ -1,0 +1,22 @@
+{
+  "name": "Graphite",
+  "author": "Echelon",
+  "version": "1.0",
+  "description": "Black and white, no colour: sharp corners and a mono accent.",
+  "light": {
+    "accent": "#212529",
+    "bg": "#f1f3f5",
+    "card": "#ffffff",
+    "text": "#212529",
+    "sidebar": "#212529"
+  },
+  "dark": {
+    "accent": "#dee2e6",
+    "bg": "#101214",
+    "card": "#181b1f",
+    "text": "#e9ecef",
+    "sidebar": "#0b0d0f"
+  },
+  "radius": 4,
+  "font": "system"
+}

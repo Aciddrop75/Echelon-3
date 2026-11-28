@@ -42,12 +42,13 @@ require 'inc/header.php';
 <div class="card">
 <div class="card-header">
     <h5 class="my-auto">Game Maps
-    <small class="my-1 float-sm-right"><?php echo $game_name; ?></small>
+    <small class="my-1 float-sm-right"><?php echo echClean($game_name); ?></small>
     </h5>			
 </div>
     
 <div class="card-body table table-hover table-sm table-responsive">
     <form id="listmgmtform" method="post" action="actions/listmgmt-edit.php">
+    <input type="hidden" name="csrf" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES); ?>">
     <input id="t" name="t" type="hidden" value="" />
     
     <table width="100%">
@@ -60,17 +61,17 @@ require 'inc/header.php';
                             foreach($listArray as $key => $value):
                                 if ($list === $value) { $selected = "selected"; }
                                 else { $selected = ""; }
-                                echo '<option value="' . $value . '" ' . $selected . '>' . $key . '</option>';
+                                echo '<option value="' . echClean($value) . '" ' . $selected . '>' . echClean($key) . '</option>';
                             endforeach;
                         ?>
                     </select>
                 </td>
                 <td>ip or guid</td>
                 <td>
-                    <input id="data" name="data" type="text" value="<?php echo $data ?>" maxlength="35" />
+                    <input id="data" name="data" type="text" value="<?php echo echClean($data); ?>" maxlength="64" />
                 </td>
                 <td>
-                    <button id="search" type="button" onclick="doSearch()">Search</button>
+                    <button id="lm-search" type="button" onclick="doSearch()">Search</button>
                     &nbsp; &nbsp;
                     <button id="add"  type="button" onclick="doAdd()">Add</button>
                     &nbsp; &nbsp;

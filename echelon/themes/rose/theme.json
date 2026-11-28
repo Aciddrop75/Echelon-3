@@ -1,0 +1,22 @@
+{
+  "name": "Rose",
+  "author": "Echelon",
+  "version": "1.0",
+  "description": "Raspberry accent on a wine-dark sidebar.",
+  "light": {
+    "accent": "#c2255c",
+    "bg": "#f9f1f4",
+    "card": "#ffffff",
+    "text": "#2a1620",
+    "sidebar": "#2a1219"
+  },
+  "dark": {
+    "accent": "#f06595",
+    "bg": "#140c10",
+    "card": "#1d1217",
+    "text": "#f1e4e9",
+    "sidebar": "#0e0709"
+  },
+  "radius": 10,
+  "font": "system"
+}

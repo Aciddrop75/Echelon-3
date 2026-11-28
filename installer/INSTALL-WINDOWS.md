@@ -98,6 +98,7 @@ Replace `echelon` after `-u` with your `DBL_USERNAME` and the last word with you
 ```bat
 copy "C:\EchelonBackups\2026-11-26\echelon-files\inc\config.php" "C:\xampp\htdocs\echelon\inc\config.php"
 robocopy "C:\EchelonBackups\2026-11-26\echelon-files\images\maps" "C:\xampp\htdocs\echelon\images\maps" /XF .htaccess README.txt
+robocopy "C:\EchelonBackups\2026-11-26\echelon-files\images\custom" "C:\xampp\htdocs\echelon\images\custom" /XF .htaccess README.txt
 copy "C:\EchelonBackups\2026-11-26\echelon-files\lib\log.txt" "C:\xampp\htdocs\echelon\lib\log.txt"
 copy "C:\EchelonBackups\2026-11-26\echelon-files\lib\GeoIP.dat" "C:\xampp\htdocs\echelon\lib\GeoIP.dat"
 copy "C:\EchelonBackups\2026-11-26\echelon-files\lib\*.mmdb" "C:\xampp\htdocs\echelon\lib\"
@@ -105,7 +106,7 @@ copy "C:\EchelonBackups\2026-11-26\echelon-files\lib\*.mmdb" "C:\xampp\htdocs\ec
 
    **Mapcycle files:** Echelon 3 keeps a link to each real mapcycle file in its `mapcycle` folder. Windows only lets PHP make links when the web server runs as administrator or Windows Developer Mode is on; if it cannot, choosing a file shows an error instead, so switch on Developer Mode (Settings > System > For developers) or run the web server service as an administrator first. After upgrading open *Settings > Maps & World Map > Mapcycle files* and check each game type still shows its file; use **Browse...** to choose it again if a row says "Not set". The web server's user also needs *Modify* permission on the real mapcycle files.
 
-(The last three lines only matter if you have those files; "file not found" is fine otherwise. If you added your own plugin folders under `lib\plugins\`, copy those back too.)
+(The last three lines only matter if you have those files, and the `images\custom` line only if you uploaded a logo; "file not found" is fine otherwise. If you added your own plugin folders under `lib\plugins\`, or your own theme folders under `themes\`, copy those back too.)
 
 4. **Delete the folder** `C:\xampp\htdocs\echelon\install` (the browser installer must not stay on a working site).
 
@@ -128,11 +129,12 @@ The script `installer\sql\echelon-upgrade.sql` adds what Echelon 3 needs. It nev
 ### Step 7 – Folder permissions
 
 * **XAMPP / WAMP (Apache):** usually nothing to do.
-* **IIS:** the website's identity must be able to write `lib` and `images\maps` (logs, GeoLite2, map pictures). In an *administrator* Command Prompt:
+* **IIS:** the website's identity must be able to write `lib`, `images\maps` and `images\custom` (logs, GeoLite2, map pictures, your uploaded logo). In an *administrator* Command Prompt:
 
 ```bat
 icacls "C:\inetpub\wwwroot\echelon\lib" /grant "IIS_IUSRS:(OI)(CI)M"
 icacls "C:\inetpub\wwwroot\echelon\images\maps" /grant "IIS_IUSRS:(OI)(CI)M"
+icacls "C:\inetpub\wwwroot\echelon\images\custom" /grant "IIS_IUSRS:(OI)(CI)M"
 ```
 
 (If your site's app pool runs under its own identity, grant `IIS AppPool\YourPoolName` instead.) IIS uses the shipped `web.config` in place of `.htaccess`.
@@ -141,7 +143,7 @@ icacls "C:\inetpub\wwwroot\echelon\images\maps" /grant "IIS_IUSRS:(OI)(CI)M"
 
 1. Open `http://localhost/echelon/` and log in with your usual account.
 2. The footer says **Echelon v3.0**.
-3. Open **Map Config** (you may see "Game files folder" – enter the folder where your game's `.pk3` files live, e.g. `C:\Games\UrbanTerror43\q3ut4`, and press *Save and get map pictures*; it must be on the same computer as the website).
+3. Open **Map Config** (you may see "Game files folder" – enter the folder where your game's `.pk3` files live, e.g. `C:\Games\UrbanTerror43\q3ut4`, and press *Save and get map pictures*; it must be on the same computer as the website. If you run several game servers, add each server's folder later under **Settings > Maps & World Map > Game folders**).
 4. Open **World Player Map**; to get city-level locations open **Settings → Maps & World Map** and follow the three MaxMind steps on that page.
 
 5. **Optional – automatic GeoLite2 updates.** After saving your MaxMind details, tick *Keep the database up to date automatically* (the map refreshes it in the background when an administrator opens it and it is over 3 days old), or schedule it: open **Task Scheduler → Create Basic Task**, run twice a week (Wednesday and Saturday), action *Start a program*, program `C:\xampp\php\php.exe`, arguments `C:\xampp\htdocs\echelon\cron\update-geolite2.php`.
@@ -184,7 +186,7 @@ FLUSH PRIVILEGES;
 3. **Copy the files:** the package's `echelon` folder to `C:\xampp\htdocs\echelon`.
 4. **Run the browser installer:** open `http://localhost/echelon/install/index.php`, enter your e-mail and the database details from step 1, and press *Install*. Echelon creates the `admin` login; if it cannot send e-mail it shows the password on the next page – write it down.
 5. **Delete the folder** `C:\xampp\htdocs\echelon\install`.
-6. IIS only: grant write access to `lib` and `images\maps` as in Part A, Step 7.
+6. IIS only: grant write access to `lib`, `images\maps` and `images\custom` as in Part A, Step 7.
 7. Log in as `admin`, and add your game under **Settings → Games**.
 
 ---
@@ -196,10 +198,24 @@ FLUSH PRIVILEGES;
 - [ ] Files backed up (`echelon-files`, checked)
 - [ ] Database backed up (`echelon-db.sql`, checked)
 - [ ] Old `echelon` folder deleted, new one copied in
-- [ ] `config.php`, `images\maps`, GeoIP/GeoLite2 files and `log.txt` copied back
+- [ ] `config.php`, `images\maps`, `images\custom` (your logo), GeoIP/GeoLite2 files and `log.txt` copied back
 - [ ] `install` folder deleted
 - [ ] `echelon-upgrade.sql` run on the Echelon database
-- [ ] Write access for `lib` and `images\maps` (IIS)
+- [ ] Write access for `lib`, `images\maps` and `images\custom` (IIS)
 - [ ] Mapcycle files chosen again under Settings > Maps & World Map if they show "Not set"
 - [ ] Logged in, footer shows v3.0
 - [ ] Backup folder kept somewhere private until you are happy
+
+## E-mail (optional but recommended)
+
+Echelon sends three kinds of mail: the registration key when you add a user, the sample message from **My Account, Email Test**, and (if enabled) the password link. Without working mail everything else still works - you simply pass registration links on yourself (Echelon shows the link after it creates a key).
+
+1. Open `echelon/inc/config.php` and find the block headed **E-mail** (a fresh install has it commented out; on an upgraded site paste it in from `install/config.txt` or `inc/config_sample.php`). Remove the leading `//` from the lines and fill them in:
+   - `board_email` is the From address. It must be a real mailbox on your mail server.
+   - `smtp_host` is your mail server's name, exactly as on its certificate (for example `mail.example.com`). Leave it empty to use the server's own mail program (PHP `mail()`), which needs sendmail or Postfix installed.
+   - `smtp_port`: `587` (STARTTLS, the normal choice), `465` (SSL - also set `smtp_secure` to `'ssl'`), or `25` (usually no login).
+   - `smtp_username` / `smtp_password`: the mailbox login, usually the full address.
+   - Keep `smtp_verify_peer` and `smtp_verify_peer_name` on `true`. Set both to `false` only if your mail server uses a self-signed certificate.
+2. The web server's PHP needs the **openssl** extension (`php -m | grep openssl`) for ports 587 and 465.
+3. Log in, open **My Account**, and press **Email Test**. Administrators also see a line there that says how mail will be sent. A green message means the mail server accepted the test; a red one explains what to fix (wrong password, certificate, closed port, refused From address).
+4. If the test is accepted but nothing arrives, the problem is on the mail server side: check the spam folder, that the sending server's SPF/DKIM records exist in DNS, and the mail server's own log.

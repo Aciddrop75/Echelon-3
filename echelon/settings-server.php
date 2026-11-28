@@ -116,7 +116,7 @@ elseif($page_type == 'add') : ?>
                         $count--; // minus 1
                         while($i <= $count) :
 
-                            echo '<option value="'.$games_list[$i]['id'].'">'.$games_list[$i]['name'].'</option>';
+                            echo '<option value="'.$games_list[$i]['id'].'">'.echClean($games_list[$i]['name']).'</option>';
 
                             $i++;
                         endwhile;
@@ -199,14 +199,14 @@ elseif($page_type == 'srv') : /* if edit server page */ ?>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label">Server Name</label>
                 <div class="col-sm-8">
-                    <input class="form-control" type="text" name="name" id="name" value="<?php echo $server['name']; ?>">
+                    <input class="form-control" type="text" name="name" id="name" value="<?php echo echClean($server['name']); ?>">
                 </div>
             </div>
 
             <div class="form-group row">
             <label class="col-sm-4 col-form-label" for="ip">IP Address</label>
                 <div class="col-sm-8">
-                    <input class="form-control" type="text" name="ip" id="ip" value="<?php echo $server['ip']; ?>">
+                    <input class="form-control" type="text" name="ip" id="ip" value="<?php echo echClean($server['ip']); ?>">
                 </div>
             </div>
             <div class="form-group row">
@@ -226,14 +226,14 @@ elseif($page_type == 'srv') : /* if edit server page */ ?>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="rcon-ip">RCON IP</label>
                 <div class="col-sm-8">
-                    <input class="form-control" type="text" name="rcon-ip" id="rcon-ip" value="<?php echo $server['rcon_ip']; ?>">
+                    <input class="form-control" type="text" name="rcon-ip" id="rcon-ip" value="<?php echo echClean($server['rcon_ip']); ?>">
                 </div>
             </div>
 
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="rcon-port">RCON Port</label>
                 <div class="col-sm-8">
-                    <input class="form-control" type="text" class="int" name="rcon-port" id="rcon-port" value="<?php echo $server['rcon_port']; ?>">
+                    <input class="form-control" type="text" class="int" name="rcon-port" id="rcon-port" value="<?php echo echClean($server['rcon_port']); ?>">
                 </div>
             </div>            
             <div class="form-group row">
@@ -256,14 +256,14 @@ elseif($page_type == 'srv') : /* if edit server page */ ?>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="mapcyclefile">Mapcycle File</label>
                 <div class="col-sm-8">
-                    <input class="form-control" type="text" name="mapcyclefile" id="mapcyclefile" value="<?php echo $server['mapcyclefile']; ?>" maxlength="255" />
+                    <input class="form-control" type="text" name="mapcyclefile" id="mapcyclefile" value="<?php echo echClean($server['mapcyclefile']); ?>" maxlength="255" />
                 </div>
             </div>
             
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="mapcycleurl">Mapcycle URL <span style="font-size:small">(link from outside)<span></label>
                 <div class="col-sm-8">
-                    <input class="form-control" type="text" name="mapcycleurl" id="mapcycleurl" value="<?php echo $server['mapcycleurl']; ?>" maxlength="255" />
+                    <input class="form-control" type="text" name="mapcycleurl" id="mapcycleurl" value="<?php echo echClean($server['mapcycleurl']); ?>" maxlength="255" />
                 </div>
             </div>    	  							
         </div>
@@ -315,11 +315,11 @@ elseif($page_type == 'srv') : /* if edit server page */ ?>
 		 
                     foreach($servers as $server): // get data from query and spit it out
                         $id = $server['id'];
-                        $name = $server['name'];
+                        $name = echClean($server['name']);
                         $game_id = $server['game'];
                         $pb_active = $server['pb_active'];
                         $ip = $server['ip'];
-                        $game_name = $server['game_name'];
+                        $game_name = echClean($server['game_name']);
 
                         ## row color
                         $alter = alter();

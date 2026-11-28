@@ -49,12 +49,16 @@ $this_cur_page = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $detail_to_index = array('clientdetails.php' => 'clients.php', 'mapconfigdetails.php' => 'mapconfig.php', 'editban.php' => 'bans.php?t=a');
 $games_list = ($logged_in && empty($no_games)) ? $dbl->getGamesList() : array();
 $display_name = '';
-if ($logged_in) { ob_start(); $mem->displayName(); $display_name = trim(strip_tags(ob_get_clean())); }
+if ($logged_in) { $display_name = trim(html_entity_decode((string) $mem->name, ENT_QUOTES | ENT_HTML5, 'UTF-8')); if ($display_name === '') { $display_name = 'Guest'; } } // echClean() below escapes it once
 $page_title_h = htmlspecialchars((string) ($page_title ?? ''), ENT_QUOTES);
 $asset_v = rawurlencode(ECH_VERSION);
+$skin = echThemeActive(); // the theme this visitor sees (their own pick, else the site default)
+$brand = echBrand();
+$brand_logo = $brand['url'];
+$brand_cls = $brand['custom'] ? ' brand-custom' . ($brand['only'] ? ' logo-only' : '') : '';
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="en" data-skin="<?php echo htmlspecialchars($skin['slug'], ENT_QUOTES); ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,6 +70,8 @@ $asset_v = rawurlencode(ECH_VERSION);
     <link rel="stylesheet" href="<?php echo PATH; ?>vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="<?php echo PATH; ?>vendor/fontawesome/fontawesome.min.css">
     <link rel="stylesheet" href="<?php echo PATH; ?>css/echelon.css?v=<?php echo $asset_v; ?>">
+    <?php $skin_css = echThemeCss($skin); if($skin_css !== '') : ?><style id="ech-skin"><?php echo $skin_css; ?></style><?php endif; ?>
+    <?php if(!empty($skin['css']) && $skin['slug'] !== ECH_THEME_CUSTOM) : ?><link rel="stylesheet" id="ech-skin-css" href="<?php echo PATH; ?>themes/<?php echo htmlspecialchars($skin['slug'], ENT_QUOTES); ?>/theme.css?v=<?php echo $asset_v; ?>"><?php endif; ?>
     <?php if(isCD()) : ?><link rel="stylesheet" href="<?php echo PATH; ?>css/cd.css?v=<?php echo $asset_v; ?>"><?php endif; ?>
 
     <link rel="icon" href="<?php echo PATH; ?>favicon.ico">
@@ -85,9 +91,13 @@ $asset_v = rawurlencode(ECH_VERSION);
 
 <?php if($logged_in) : ?>
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-    <a class="sidebar-brand" href="<?php echo PATH; ?>" title="Dashboard">
-        <img src="<?php echo PATH; ?>images/logo.png" alt="" width="34" height="34">
-        <span><strong>Echelon</strong><small>B3 administration</small></span>
+    <a class="sidebar-brand<?php echo $brand_cls; ?>" href="<?php echo PATH; ?>" title="Dashboard">
+        <?php if ($brand['custom']) : ?>
+        <img src="<?php echo htmlspecialchars($brand_logo, ENT_QUOTES); ?>" alt="<?php echo $brand['only'] ? 'Dashboard' : ''; ?>">
+        <?php else : ?>
+        <img src="<?php echo htmlspecialchars($brand_logo, ENT_QUOTES); ?>" alt="" width="34" height="34">
+        <?php endif; ?>
+        <?php if (!$brand['only']) : ?><span><strong>Echelon</strong><small>B3 administration</small></span><?php endif; ?>
     </a>
 
     <?php if(!empty($games_list)) : ?>
@@ -166,6 +176,7 @@ $asset_v = rawurlencode(ECH_VERSION);
                 navLink('settings-maps.php', 'Maps & World Map', 'globe-americas', array(), 'Game files folder and player location data');
             }
             navLink('me.php', 'My Account', 'user-circle', array(), 'Edit your account');
+            navLink('appearance.php', 'Appearance', 'palette', array(), 'Theme, colours and light / dark mode');
         ?>
     </nav>
 
@@ -207,17 +218,18 @@ $asset_v = rawurlencode(ECH_VERSION);
             </div>
             <div class="user-menu dropdown">
                 <button class="btn" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    <span class="avatar"><?php echo htmlspecialchars(mb_substr($display_name !== '' ? $display_name : '?', 0, 1), ENT_QUOTES); ?></span>
+                    <span class="avatar"><?php echo htmlspecialchars(mb_substr($display_name !== '' ? $display_name : '?', 0, 1), ENT_QUOTES, 'UTF-8'); ?></span>
                     <span class="name"><?php echo htmlspecialchars($display_name, ENT_QUOTES); ?></span>
                     <i class="fas fa-chevron-down" style="font-size:10px;opacity:.5"></i>
                 </button>
                 <div class="dropdown-menu dropdown-menu-right">
                     <a class="dropdown-item" href="<?php echo PATH; ?>me.php"><i class="fas fa-user-circle mr-2"></i>My Account</a>
-                    <a class="dropdown-item" href="<?php echo PATH; ?>actions/logout.php" title="Sign out"><i class="fas fa-sign-out-alt mr-2"></i>Sign Out</a>
+                    <a class="dropdown-item" href="<?php echo PATH; ?>appearance.php"><i class="fas fa-palette mr-2"></i>Appearance</a>
+                    <a class="dropdown-item" href="<?php echo PATH; ?>actions/logout.php?csrf=<?php echo urlencode(csrfToken()); ?>" title="Sign out"><i class="fas fa-sign-out-alt mr-2"></i>Sign Out</a>
                 </div>
             </div>
         <?php else : ?>
-            <a class="brand" href="<?php echo PATH; ?>"><img src="<?php echo PATH; ?>images/logo.png" alt="" width="30" height="30"><span>Echelon</span></a>
+            <a class="brand<?php echo $brand_cls; ?>" href="<?php echo PATH; ?>"><?php if ($brand['custom']) : ?><img src="<?php echo htmlspecialchars($brand_logo, ENT_QUOTES); ?>" alt="<?php echo $brand['only'] ? 'Home' : ''; ?>"><?php else : ?><img src="<?php echo htmlspecialchars($brand_logo, ENT_QUOTES); ?>" alt="" width="30" height="30"><?php endif; ?><?php if (!$brand['only']) : ?><span>Echelon</span><?php endif; ?></a>
             <div class="topbar-spacer"></div>
             <div class="theme-switch" role="group" aria-label="Colour theme">
                 <button type="button" data-theme-set="light" aria-pressed="false" title="Light" aria-label="Light theme"><i class="fas fa-sun"></i></button>

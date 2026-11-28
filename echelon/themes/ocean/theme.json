@@ -1,0 +1,22 @@
+{
+  "name": "Ocean",
+  "author": "Echelon",
+  "version": "1.0",
+  "description": "Clear blue on a deep navy sidebar.",
+  "light": {
+    "accent": "#1971c2",
+    "bg": "#eff3f9",
+    "card": "#ffffff",
+    "text": "#14202f",
+    "sidebar": "#0e1b2e"
+  },
+  "dark": {
+    "accent": "#4dabf7",
+    "bg": "#0a1118",
+    "card": "#111a26",
+    "text": "#e2e9f3",
+    "sidebar": "#070d14"
+  },
+  "radius": 10,
+  "font": "system"
+}

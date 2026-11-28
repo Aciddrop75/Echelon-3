@@ -115,9 +115,9 @@ timer: {
 						delete timers[label][fn.timerID];
 					}
 				} else {
-					for ( var fn in timers[label] ) {
-						window.clearInterval(timers[label][fn]);
-						delete timers[label][fn];
+					for ( var tid in timers[label] ) {
+						window.clearInterval(timers[label][tid]);
+						delete timers[label][tid];
 					}
 				}
 				
@@ -147,13 +147,13 @@ jQuery(window).bind("unload", function() {
  * for more info visit http://cssglobe.com/post/1695/easiest-tooltip-and-image-preview-using-jquery
  */
 
-this.tooltip = function(){		
-	xOffset = 10;
-	yOffset = 20;				
+window.tooltip = function(){		
+	var xOffset = 10;
+	var yOffset = 20;				
 	$("a.tooltip").hover(function(e){											  
 		this.t = this.title;
 		//this.title = "";									  
-		$("body").append("<p id='tooltip'>"+ this.t +"</p>");
+		$("body").append($("<p id='tooltip'></p>").text(this.t)); // .text(): a title is text, never markup
 		$("#tooltip").css("top",(e.pageY - xOffset) + "px").css("left",(e.pageX + yOffset) + "px").fadeIn("fast");		
     },
 	function(){
@@ -166,12 +166,12 @@ this.tooltip = function(){
 };
 
 $(document).ready(function(){
-	tooltip();
+	window.tooltip();
 });
 
 $(document).ready(function() {
 	
-	tooltip();
+	window.tooltip();
 	
 	// Forces all textareas/inputs with a class /int to allow allow numbers in the field
 	$(".int").numeric();
@@ -257,7 +257,7 @@ $(document).ready(function() {
 	// Edit key reg comment
 	$(".edit-key-comment").click(function(){
 			
-		thisItem = $(this);
+		var thisItem = $(this);
 		
 		var td = thisItem.parent();			 
 		var comment = td.find("span.comment");
@@ -268,7 +268,11 @@ $(document).ready(function() {
 		thisItem.fadeOut("fast"); // fade out the edit button
 		comment.fadeOut("fast"); 
 		
-		td.append('<form action="" method="post" style="display: none;" onSubmit="return false;" class="edit-comment-form"><input type="text" name="comment" id="comment-text-box" value="' + commentText + '" /><input type="hidden" name="key" value="' + key + '" id="key-input" /></form>');
+		// build the form with DOM calls so the comment/key can never break out of an attribute
+		var editForm = $('<form action="" method="post" style="display: none;" onSubmit="return false;" class="edit-comment-form"></form>');
+		editForm.append($('<input type="text" name="comment" id="comment-text-box" />').val(commentText));
+		editForm.append($('<input type="hidden" name="key" id="key-input" />').val(key));
+		td.append(editForm);
 		
 		$(".edit-comment-form").slideDown("slow"); // slide in the form since the form is usually large than the table row so the animation makes the form addition less jerky when added
 			
@@ -281,9 +285,7 @@ $(document).ready(function() {
 			var newText = $(this).val();
 			var key = $("#key-input").val();
 			
-			var dataString = 'key=' + key + '&text=' + newText;
-			
-			$.post("actions/key-edit.php", { comment: newText, key: key}, function(data){
+			$.post("actions/key-edit.php", { comment: newText, key: key, csrf: (window.ECH && window.ECH.csrf) || '' }, function(data){
 																				 
 				if(data.length >0) {
 					
@@ -312,7 +314,6 @@ $(document).ready(function() {
 	$("#uname-check").blur(function(){
 		
 		var loading = $(".loader").fadeIn("normal");
-		var key = $("#key").val();
 		
 		
 		$.post("actions/check-username.php",{ username:$(this).val() } ,function(data){
@@ -337,7 +338,7 @@ function suggest(iString){
 	if(iString.length == 0) {
 		$('#suggestions').fadeOut();
 	} else {
-		loading = $('#c-s-load');
+		var loading = $('#c-s-load');
 		
 		loading.css("visibility", "visible");
 		$.get("actions/autosuggest.php", {s: ""+iString+""}, function(data){
@@ -352,5 +353,5 @@ function suggest(iString){
 
 function fill(thisValue) {
 	$('#search').val(thisValue);
-	setTimeout("$('#suggestions').fadeOut('normal');", 500);
+	setTimeout(function () { $('#suggestions').fadeOut('normal'); }, 500);
 }

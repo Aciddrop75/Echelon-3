@@ -5,7 +5,6 @@
  */
 $auth_name = 'login';
 require '../inc.php';
-require '../inc/functions_messenger.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !isset($_POST['email-test'])) {
     sendBack('Please do not access that page directly');
@@ -18,13 +17,12 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 }
 
 $user_key = 'TEST-KEY';
-$host = htmlspecialchars((string) ($_SERVER['SERVER_NAME'] ?? ''), ENT_QUOTES);
 
 $body = '<html><body>';
 $body .= '<h2>Echelon Test Email</h2>';
 $body .= $config['cosmos']['email_header'] ?? '';
 $body .= 'This is what a registration email for Echelon would look like.
-    <a href="http://' . $host . PATH . 'register.php?key=' . $user_key . '">Register here</a>.<br />';
+    <a href="' . echUrl('register.php?key=' . $user_key) . '">Register here</a>.<br />';
 $body .= 'Registration Key: ' . $user_key . '<br />';
 $body .= $config['cosmos']['email_footer'] ?? '';
 $body .= '</body></html>';
@@ -32,18 +30,8 @@ $body .= '</body></html>';
 $body = str_replace('%ech_name%', (string) ($config['cosmos']['name'] ?? 'Echelon'), $body);
 $body = str_replace('%name%', 'new user', $body);
 
-$mgr = new messenger();
-$mgr->to($email);
-$mgr->replyto($email_config['board_email']);
-$mgr->from($email_config['board_email']);
-$mgr->subject('Echelon Test Email');
-$mgr->msg($body);
-$mgr->anti_abuse_headers();
-$mgr->setconfigvalues($email_config);
-try {
-    $mgr->send();
-} catch (Throwable $e) {
-    sendBack('The test email could not be sent: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES));
+if (!echSendMail($email, 'Echelon Test Email', $body, $err)) {
+    sendBack('The test email could not be sent: ' . htmlspecialchars((string) $err, ENT_QUOTES));
 }
 
-sendGood('A test email has been sent to ' . htmlspecialchars($email, ENT_QUOTES) . '.');
+sendGood('The mail server accepted the test email for ' . htmlspecialchars($email, ENT_QUOTES) . '. Check that inbox (and the spam folder) to confirm it arrived.');

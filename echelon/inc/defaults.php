@@ -35,7 +35,7 @@ if (!isset($getipintel_email)) {
     $getipintel_email = '';
 }
 if (!isset($email_config) || !is_array($email_config)) {
-    $email_config = array('email_enable' => false, 'admin_email' => '', 'board_email' => '');
+    $email_config = array(); // inc/mail.php fills in every missing mail setting (PHP mail() is used until smtp_host is set)
 }
 
 ## Echelon version. Owned by the code (not inc/config.php) so an upgrade can never leave an old number behind.

@@ -85,7 +85,7 @@ if(!$db->error) :
                     $selected = NULL;
                 }
 
-                echo '<option value="'. $games_list[$i]['id'] .'" '. $selected .'>'. $games_list[$i]['name'] .'</option>';
+                echo '<option value="'. $games_list[$i]['id'] .'" '. $selected .'>'. echClean($games_list[$i]['name']) .'</option>';
 
                 $i++;
             endwhile;

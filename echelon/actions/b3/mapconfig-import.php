@@ -19,6 +19,7 @@ function mciJson($ok, $extra = array(), $code = 200) {
 }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { mciJson(false, array('error' => 'POST required.'), 405); }
 csrfCheck(true);
+session_write_close(); // the work below can take a while: release the session lock so the rest of Echelon keeps responding
 
 $t = $_POST['t'] ?? '';
 $servers = $dbl->getServers($game);

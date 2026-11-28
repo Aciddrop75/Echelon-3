@@ -28,7 +28,7 @@ Map Config used to show only the maps already saved in its table, so a game fold
 Game types are read from the `.arena` files (`scripts/*.arena` inside the `.pk3` files, and loose in `<game folder>/scripts`; later files override earlier ones, as in the game). If a map has no `.arena` entry, a readme line such as `Gametypes: CTF, TS` inside a one-map `.pk3` is used. A map with neither is **still listed**, under "No game type set". **Fill in game types** sets the types of Map Config maps that have none, and the map editor has a **Read from .arena file** button. Results are cached in `lib/map-index.json` (rebuilt when a `.pk3` changes).
 
 ## Download missing maps
-Maps in Map Config that have no `.pk3` in your game files folder are marked **NO FILE**, and a banner offers **Download missing maps**; each map's page has a **Download this map** button. Echelon fetches `<map>.pk3` from the download sites you enter under **Settings > Maps & World Map > Map downloads** (an address with `{map}` in it, such as `https://fastdl.example.com/q3ut4/{map}.pk3`, one per line, tried in order) and saves it in the game files folder, then takes the map's picture from it if it has none. Safeguards: only maps listed in Map Config; only http(s); addresses that point at the web server itself or a private network are refused unless you tick *Allow addresses on my own network*; redirects are checked step by step; a size limit (default 200 MB); the file must be a zip that really contains `maps/<name>.bsp`; an existing file is never overwritten. The web server user needs write access to the game files folder and PHP needs `curl` and `zip`. Which maps count as missing is decided from the `.pk3` files in your game files folders (the result is cached in `lib/map-index.json`), so list the folder with the game's own maps as well as the one for downloaded maps.
+Maps in Map Config that have no `.pk3` in any of your game folders are marked **NO FILE** (and a map that only some folders lack shows how many), and a banner offers **Download missing maps** (see "Several game folders" below); each map's page has a **Download this map** button. Echelon fetches `<map>.pk3` from the download sites you enter under **Settings > Maps & World Map > Map downloads** (an address with `{map}` in it, such as `https://fastdl.example.com/q3ut4/{map}.pk3`, one per line, tried in order) and saves it in the game files folder, then takes the map's picture from it if it has none. Safeguards: only maps listed in Map Config; only http(s); addresses that point at the web server itself or a private network are refused unless you tick *Allow addresses on my own network*; redirects are checked step by step; a size limit (default 200 MB); the file must be a zip that really contains `maps/<name>.bsp`; an existing file is never overwritten. The web server user needs write access to the game files folder and PHP needs `curl` and `zip`. Which maps count as missing is decided from the `.pk3` files in your game files folders (the result is cached in `lib/map-index.json`), so list the folder with the game's own maps as well as the one for downloaded maps.
 
 ## Gear calculator
 The map editor's Gear field now has a calculator: tick what players may use (sidearms, weapons, grenades, items) and the `g_gear` value is filled in; typing letters ticks the boxes; presets for *Allow everything*, *Pistols only* and *Snipers only*. `g_gear` holds the letters of what is **not** allowed, and `0` means everything is allowed. The letters are the Urban Terror 4.2 set; newer 4.3 items (FR-F1, P90, Magnum, Benelli) are not in the calculator yet, but letters it does not know are kept as typed.
@@ -52,7 +52,7 @@ A three-way switch (sun / moon / monitor) sits in the top bar on every page, inc
 
 ## Map pictures
 Every map file (`.pk3`) contains the picture the game shows on its map screen (`levelshots/<mapname>.jpg` or `.tga`). Echelon takes these automatically:
-- **Game files folder**: enter it in **Settings > Maps & World Map** (or in the box that appears on the Map Config page when no folder is found). Echelon suggests likely folders, checks that the path exists and is readable, and "Save and get map pictures" extracts the pictures at once. Order used: the folder you saved, then `MAP_PK3_DIR` in `inc/config.php`, then the folder of the server's Mapcycle File. The folder must be on the same machine as the website and readable by the web server user.
+- **Game folders**: add them in **Settings > Maps & World Map**, section 1 (or in the box that appears on the Map Config page when no folder is found). Echelon lists running game servers and the usual install places as one-click suggestions, checks that each path exists and is readable, and "Save and get map pictures" extracts the pictures at once. Folders come from: the list you saved, then `MAP_PK3_DIR` in `inc/config.php`, then the folder of every game server's Mapcycle File that holds `.pk3` files. Every folder must be on the same machine as the website and readable by the web server user (and writable if you want downloads saved there).
 - **Extract from map files** (button on the Map Config page and on each map's page) looks through the `.pk3` files in that folder. PHP needs the `zip` and `gd` extensions.
 - **From a .pk3 file...** lets you upload a map file from your computer instead (limited by your PHP `upload_max_filesize` / `post_max_size`).
 - A map you add is checked against the map files straight away.
@@ -66,3 +66,55 @@ Results are cached for 10 minutes (`lib/worldmap-cache.json`). The download coul
 
 ## Mapcycle
 Set the **Mapcycle File** in Settings > Server (the web server user must be able to write to it). "Load current" reads that file; if it is not readable it falls back to the Mapcycle URL.
+
+## E-mail (checked and fixed)
+
+- One mail routine (`inc/mail.php`) now sends every message: SMTP (port 587 STARTTLS, port 465 SSL, or 25) when `smtp_host` is set, PHP `mail()` otherwise. Failures give a readable reason; nothing fails silently.
+- **Email Test** used to say "sent" even when nothing could be sent. It now reports the mail server's real answer, and administrators see how mail is configured.
+- Add-user registration mail, the password-reset mail and the installer's admin mail all use the same routine (the last two used PHP `mail()` only and ignored your SMTP settings).
+- Fixed: undefined sender property in the SMTP code, a hard-coded `/var/www/html/echelonv1/files/error.txt` write, a call to an undefined `$user` object, mail settings missing from a fresh install (now a documented block in `inc/config.php`), links built as `http://` even on HTTPS sites, and unencoded e-mail addresses in links.
+- Certificate checking is on by default; a failed STARTTLS handshake now explains how to fix it.
+- The Linux installer checks for the PHP openssl extension and a mail program, and the install guides have an E-mail section.
+
+## Several game folders
+A machine that runs more than one game server has more than one folder of map files. Echelon 3 now handles them all:
+
+- **Settings > Maps & World Map > 1. Game folders** is a list (up to 12). Give each folder a name such as "Server 2 - CTF". Folders that Echelon finds by itself - a running game server (read from its `fs_homepath`/`fs_game` start options on Linux), the usual install places, and the folder of every game server's Mapcycle File - are offered or shown with their status (file count, read only).
+- **Map pictures, the map list and game types** are read from all folders together.
+- **Missing maps are reported per folder.** A map in none of the folders is marked NO FILE; a map that only some folders lack is marked "N folders". **Review by folder** on the Map Config page lists, for each folder, the maps it is missing.
+- **Downloads go where you choose.** Tick the folders to download into (all writable ones by default); Echelon fetches each map once and saves a copy in every ticked folder that lacks it. A folder the web server cannot write to is skipped with a reason, and nothing existing is overwritten.
+- An older single `map_pk3_dir` setting is read as the first folders and replaced by the list the next time you save.
+
+## Code review: fixes
+A full read-through of the code, checked by running every page against a test database with hostile data (names with `<script>`, quotes and `&` in player names, group names, game names, clan tags and settings). What was found and fixed:
+
+* **Cross-site scripting**: player, group, game and user names and several settings were printed without escaping on the client, admin, reports, public ban list, settings, Server Action and List Management pages and in the page header; the sign-in/flash messages and the search box script (`js/site.js`) also inserted unescaped text. Everything is now escaped once on output (older data that was stored already-encoded is shown correctly, not twice-encoded).
+* **SQL injection**: the Regular Players page pasted the clan tags into its query (a tag containing a quote broke it), and the server list used a sort column taken from the address. They now use bound parameters / a fixed list of columns.
+* **Missing request checks (CSRF)**: *My account* save, sign-out, List Management, Server Action and key edit now require the page's security token.
+* **Your own password is asked for again** when you change your password or e-mail under *My account* (this check had been switched off).
+* **Passwords and paths were being altered**: a password containing `&`, `<`, `>` or a quote was HTML-encoded before it was saved or compared, so it could silently stop working; database passwords, SMTP passwords, folder paths and URLs have the same fix.
+* **The game database password was written into the Settings page HTML** (in a hidden form field). It is no longer sent to the browser; leave the box empty to keep the stored one.
+* **Saving a game with a wrong database login** ended in a blank page on PHP 8.1 (mysqli throws); it now shows the error. Time zones are checked before they are saved.
+* **List Management**: removing the last entry could write `:-1`, and two people saving at once could overwrite each other; the file is now locked while it is read and written.
+* **Map download, extract and import** no longer hold the sign-in session open, so the rest of Echelon (other tabs, other admins' pages) does not freeze while a long download runs.
+* **Saving Game or Server settings without changing anything** reported "Something did not update"; it now says the settings were saved.
+* A crawl of every page with PHP warnings switched on found no remaining warnings or notices.
+
+## Themes
+Echelon can now look the way you want. Open **Appearance** in the menu.
+
+* **Eight ready-made themes**: Echelon (the default), Ocean, Forest, Violet, Rose, Amber and Graphite, each with a light and a dark version (the Light / Dark / System switch still works with every theme).
+* **Everyone picks their own** (*Use this theme*, stored with their account). An administrator with the *manage_settings* permission can set the site default (*Make site default*) that people see until they pick one.
+* **Make your own, no files needed**: the *Custom theme* editor sets five colours per mode (accent, page, panels, text, sidebar), corner roundness and a font, with a live preview and a warning when text would be hard to read. *Export* saves it as a `theme.json`, *Import* loads one.
+* **Drop-in themes**: copy `themes/_template`, rename the folder, edit `theme.json` (optionally add `theme.css` for extra styling and `logo.png` for your own logo) and it appears in the gallery. A theme with a mistake is skipped and the problem is listed on the Appearance page. See `themes/README.md`.
+* **Safe by design**: only a checked folder name, `#rrggbb` colours, a number from 0 to 24 and a font from a fixed list are ever used from a theme file; nothing from it is printed as-is. Only `theme.css` is free-form, so install themes from people you trust.
+* **No database changes and no writable folders**: the choices are kept as settings rows (`skin_u<id>`, `theme_default`, `theme_custom`). The installer keeps any theme folders you added when you upgrade.
+
+## Your own logo
+Administrators (the *manage_settings* permission) can put the site's own logo in the menu and on the sign-in and public pages: **Appearance > Your logo**, choose a picture, press *Upload logo*.
+
+* PNG, JPEG, GIF or WebP up to 4 MB (SVG is not accepted). The picture is read by PHP's GD library and saved again as a fresh PNG scaled to fit 480 x 160 pixels (never enlarged, transparency kept), so nothing hidden in the original file is ever served. A picture that is not really an image, or is too big to process, is refused with a reason.
+* It is the same for everybody and works with every theme, so it takes the place of a theme's own `logo.png` (*Remove my logo* brings the theme's logo, or the Echelon globe, back).
+* A tick box hides the "Echelon" text next to the logo, for logos that already contain a name; it is ticked for you when the picture is wide (twice as wide as high or more). A preview on a dark and a light background is shown before you upload.
+* Stored as `images/custom/logo.png` plus two settings (`site_logo`, `site_logo_only`); no database changes. The Linux installer creates the folder with write access for the web server and keeps your logo when you upgrade; on Windows/IIS give the site's identity write access to `images\custom` and copy it back after an upgrade (the guide says how). If the folder is not writable the page says so instead of failing.
+* An upload larger than PHP allows (`upload_max_filesize` / `post_max_size`) now says so instead of showing "session expired".

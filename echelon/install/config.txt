@@ -26,6 +26,27 @@ $supported_games = array( // supported games
 // OPTIONAL: URL of a text file that holds the newest version (e.g. "v3.1"). Leave it commented out to switch the update notice off.
 // define("ECH_UPDATE_URL", "");
 
+#############
+## E-mail  ##
+## Used for the password-reset link, the "add user" registration key and the Email Test button (My Account page).
+## Leave smtp_host empty to send with PHP mail() (the server needs sendmail/Postfix). To send through an SMTP server
+## (your own mail server, Gmail, Office 365 ...) remove the leading // from the lines below and fill them in.
+## Port 587 = STARTTLS (smtp_secure ''), port 465 = SSL (smtp_secure 'ssl'), port 25 = usually no login.
+// $email_config = array();
+// $email_config['board_email']            = 'echelon@example.com';   // the From address - must be a real mailbox on that mail server
+// $email_config['board_contact_name']     = 'Echelon';               // the name shown as sender
+// $email_config['admin_email']            = 'you@example.com';       // replies go here
+// $email_config['email_enable']           = true;                    // false = never send mail
+// $email_config['smtp_host']              = 'mail.example.com';      // your mail server's host name (use the name on its certificate)
+// $email_config['smtp_port']              = '587';
+// $email_config['smtp_secure']            = '';                      // '' = automatic, 'ssl' = implicit SSL (port 465)
+// $email_config['smtp_username']          = 'echelon@example.com';   // full address for most servers
+// $email_config['smtp_password']          = 'MAILBOX-PASSWORD';
+// $email_config['smtp_auth_method']       = 'LOGIN';                 // LOGIN or PLAIN
+// $email_config['smtp_verify_peer']       = true;                    // set both to false only for a self-signed certificate
+// $email_config['smtp_verify_peer_name']  = true;
+// $email_config['smtp_allow_self_signed'] = false;
+
 // Do not touch this varible
 define("INSTALLED", 'yes');
 
@@ -35,5 +56,5 @@ define("SES_SALT", '%ses_salt%');
 // Optional - uncomment to override the defaults (see inc/defaults.php)
 // define("ECH_DEBUG", false);                 // true = show PHP warnings on screen (never on a live site)
 // define("ECH_LOG", __DIR__."/../lib/log.txt"); // Echelon log file (rotated at 1 MB)
-// define("MAP_PK3_DIR", "/home/urt/.q3a/q3ut4"); // folder(s) with your map .pk3 files, used to pick up map pictures automatically
+// define("MAP_PK3_DIR", "/home/urt/.q3a/q3ut4"); // folder(s) with your map .pk3 files (a path, or an array of paths); the normal way is Settings > Maps & World Map > Game folders
 // define("B3_DB_CHARSET", "utf8mb4");         // charset of your B3 database if it is not latin1/utf8

@@ -1,0 +1,22 @@
+{
+  "name": "Echelon",
+  "author": "Echelon",
+  "version": "1.0",
+  "description": "The standard Echelon look: warm orange on graphite.",
+  "light": {
+    "accent": "#d9480f",
+    "bg": "#f2f3f6",
+    "card": "#ffffff",
+    "text": "#1b2230",
+    "sidebar": "#12161d"
+  },
+  "dark": {
+    "accent": "#ff7a3d",
+    "bg": "#0d1015",
+    "card": "#161a21",
+    "text": "#e4e8ef",
+    "sidebar": "#0a0d12"
+  },
+  "radius": 10,
+  "font": "system"
+}

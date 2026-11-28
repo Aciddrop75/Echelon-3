@@ -174,35 +174,28 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
     }
 
     ## email user the link ##
+    $reset_link = echUrl('login.php?t=reset&amp;key=' . rawurlencode($key) . '&amp;email=' . rawurlencode($email));
     $body = '<html><body>';
     $body .= '<h2>Echelon Lost Password Service</h2>';
     $body .= $config['cosmos']['email_header'];
     $body .= 'This email is about how to reset your password on Echelon. Please do not foward this message on to anyone, this is a private email.
-        If you did not request a password reset don\'t worry. You\'re password is still secure and has not been changed. Delete this email if you like.<br /><br />
+        If you did not request a password reset don\'t worry. Your password is still secure and has not been changed. Delete this email if you like.<br /><br />
 
         To reset your password please click on the following link. This link will bring you to a page in order to set a new password. This password reset is for the username: '. $name.'<br />
-        <a href="http://'.($_SERVER['SERVER_NAME'] ?? null).$path.'login.php?t=reset&amp;key='.$key.'&amp;email='.$email.'"> >>>>>>>>Reset your password<<<<<<<<< </a>.<br />';
+        <a href="'.$reset_link.'">Reset your password</a><br />';
     $body .= $config['cosmos']['email_footer'];
     $body .= '</body></html>';
-	
+
     // replace %ech_name% in body of email with var from config
     $body = preg_replace('#%ech_name%#', $config['cosmos']['name'], $body);
     // replace %name%
     $body = preg_replace('#%name%#', $name, $body);
 
-    $headers = "From: echelon@".($_SERVER['HTTP_HOST'] ?? null)."\r\n";
-    $headers .= "Reply-To: ". $config['cosmos']['email'] ."\r\n";
-    $headers .= "MIME-Version: 1.0\r\n";
-    $headers .= "Content-Type: text/html; charset=ISO-8859-1\r\n";
-
-    // Subject of the email
-    $subject = "Echelon Password Reset";
-
     // send email
-    if(!mail($email, $subject, $body, $headers)) {
-        sendback('There was a problem sending the email.');
+    if(!echSendMail($email, 'Echelon Password Reset', $body, $mail_err)) {
+        sendBack('There was a problem sending the email. Ask an administrator to check the e-mail settings (Email Test on the My Account page).');
     }
-    
+
     // all good set good message
     set_good('The final instructions have been emailed to you. Please check your inbox.');
     sendLogin(); // return to login page instead of sending back
@@ -384,7 +377,7 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
                         $count = count($games_list);
                         $count--; // minus 1
                         while($i <= $count) :
-                            echo '<option value="'. $games_list[$i]['id'] .'">'. $games_list[$i]['name'] .'</option>';
+                            echo '<option value="'. $games_list[$i]['id'] .'">'. echClean($games_list[$i]['name']) .'</option>';
                             $i++;
                         endwhile;
                     ?>	

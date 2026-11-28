@@ -2,16 +2,19 @@
 $auth_name = 'login';
 require '../inc.php';
 
+csrfCheck();
+
 // set vars
 $display = cleanvar(filter_input(INPUT_POST, 'name'));
 $email = cleanvar(filter_input(INPUT_POST, 'email'));
-$cur_pw = cleanvar(filter_input(INPUT_POST, 'password'));
+$cur_pw = cleanSecret(filter_input(INPUT_POST, 'password')); // passwords are never HTML-encoded
 $change_pw = filter_input(INPUT_POST, 'change-pw'); // password is being hashed no need to validate
 $timezone = cleanvar(filter_input(INPUT_POST, 'timezone')); 
 
-if(!filter_input(INPUT_POST, 'pass1') == '') { // check to see if the password is to be changed
-    $pass1 = filter_input(INPUT_POST, 'pass1');
-    $pass2 = filter_input(INPUT_POST, 'pass2');
+$pass1 = (string) filter_input(INPUT_POST, 'pass1');
+$pass2 = (string) filter_input(INPUT_POST, 'pass2');
+
+if($pass1 !== '') { // check to see if the password is to be changed
 
     if(!testPW($pass1)) {
         sendBack('Your new password contains illegal characters: = \' " or space');
@@ -38,6 +41,14 @@ if(!filter_var($email,FILTER_VALIDATE_EMAIL)) {
     sendBack('That email is not valid');
 }
 
+// the time zone must be a real PHP time zone (or empty to use the site default)
+if($timezone !== '' && !in_array($timezone, timezone_identifiers_list(), true)) {
+    sendBack('That time zone is not valid. Use a name like Europe/Berlin or America/New_York.');
+}
+
+// every change on this page needs the current password
+$mem->reAuthUser($cur_pw, $dbl);
+
 // check to see by comparing to session vars if the display name and email have been changed
 if($display != $mem->name || $email != $mem->email || $timezone != $_SESSION['timezone']) { // sent display name does not match session and same with email
     $is_change_display_email = true; // this is a change request
@@ -52,7 +63,6 @@ if( (!$is_change_display_email) && (!$is_change_pw) ) {
 }
 
 ## Query Section ##
-//$mem->reAuthUser($cur_pw, $dbl); // check user current password is correct
 
 if($is_change_display_email) : // if the display or email have been altered edit them if not skip this section
     // update display name and email

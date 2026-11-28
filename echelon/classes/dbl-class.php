@@ -309,7 +309,8 @@ class DbL {
         }
         $stmt->execute();
 
-        if($stmt->affected_rows > 0) {
+        // saving without changing anything affects 0 rows but is not a failure: count the row as matched
+        if($stmt->affected_rows > 0 || preg_match('/Rows matched: [1-9]/', (string) $this->mysql->info)) {
             return true;
         }
         else {
@@ -317,6 +318,20 @@ class DbL {
         }
     }
 	
+    /**
+     * The name and Mapcycle File of every game server of every game (used to find the game folders on this machine)
+     */
+    function getAllServerFiles() {
+        $out = array();
+        $stmt = $this->mysql->prepare("SELECT name, mapcyclefile FROM ech_servers WHERE mapcyclefile <> ''");
+        if (!$stmt) { return $out; }
+        $stmt->execute();
+        $stmt->bind_result($name, $mapcyclefile);
+        while ($stmt->fetch()) { $out[] = array('name' => $name, 'mapcyclefile' => $mapcyclefile); }
+        $stmt->close();
+        return $out;
+    }
+
     /**
      * Add a Game to the Echelon list
      *
@@ -412,6 +427,11 @@ class DbL {
      */
     function getServerList($orderby, $order) {
 
+        // these are pasted into the SQL, so only known column names / directions are accepted
+        $allowed = array('id' => 's.id', 'name' => 's.name', 'ip' => 's.ip', 'game' => 's.game', 'pb_active' => 's.pb_active', 'g_name' => 'g.name');
+        $orderby = $allowed[$orderby] ?? 's.id';
+        $order = (strtoupper((string) $order) === 'DESC') ? 'DESC' : 'ASC';
+
         $query = "SELECT s.id, s.name, s.ip, s.game, s.pb_active, g.name as g_name FROM ech_servers s LEFT JOIN ech_games g ON s.game = g.id ORDER BY ".$orderby." ".$order;
         $result = $this->mysql->query($query);
         $num_rows = $result->num_rows;
@@ -460,7 +480,8 @@ class DbL {
         }
         $stmt->execute();
 
-        if($stmt->affected_rows > 0) {
+        // saving without changing anything affects 0 rows but is not a failure: count the row as matched
+        if($stmt->affected_rows > 0 || preg_match('/Rows matched: [1-9]/', (string) $this->mysql->info)) {
             return true;
         }
         else {

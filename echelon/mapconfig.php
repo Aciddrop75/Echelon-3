@@ -138,7 +138,9 @@ if (!$db->error) :
 <div class="mc-notice" id="mc-dl" hidden>
     <i class="fas fa-cloud-download-alt"></i>
     <span id="mc-dl-text" style="flex:1 1 340px"></span>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="mc-dl-review" hidden><i class="fas fa-list mr-1"></i> Review by folder</button>
     <button type="button" class="btn btn-primary btn-sm" id="mc-dl-go" hidden><i class="fas fa-download mr-1"></i> Download missing maps</button>
+    <div id="mc-dl-panel" class="mc-dl-panel" hidden></div>
 </div>
 
 <div class="mc-toolbar" id="mc-toolbar">
