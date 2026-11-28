@@ -17,6 +17,10 @@ echelon/mapcycle/*
 !echelon/mapcycle/README.txt
 !echelon/mapcycle/.htaccess
 
+# The logo uploaded under Appearance belongs to one installation
+echelon/images/custom/*
+!echelon/images/custom/README.txt
+
 # Editors and operating systems
 .DS_Store
 Thumbs.db

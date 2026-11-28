@@ -42,11 +42,11 @@ if($is_add) {
     $game_type = cleanvar(filter_input(INPUT_POST, 'game-type'));
 }
 // DB Vars
-$db_host = cleanvar(filter_input(INPUT_POST, 'db-host'));
-$db_user = cleanvar(filter_input(INPUT_POST, 'db-user'));
+$db_host = cleanPlain(filter_input(INPUT_POST, 'db-host'));
+$db_user = cleanPlain(filter_input(INPUT_POST, 'db-user'));
 $db_pw_cng = cleanvar(filter_input(INPUT_POST, 'cng-pw'));
-$db_pw = cleanvar(filter_input(INPUT_POST, 'db-pw'));
-$db_name = cleanvar(filter_input(INPUT_POST, 'db-name'));
+$db_pw = cleanSecret(filter_input(INPUT_POST, 'db-pw')); // stored exactly as typed
+$db_name = cleanPlain(filter_input(INPUT_POST, 'db-name'));
 // plugins enabled
 #$g_plugins = explode(",", filter_input(INPUT_POST, 'active-plugins'));
 #echlog("debug", "settings-game " . join(",", $g_plugins));
@@ -94,13 +94,22 @@ endif;
 
 $enabled = $g_plugins;
 
-#echlog("debug", "DB test connection " . $db_host . ', ' . $db_user . ', ' . $db_pw . ', ' . $db_name);
 ## Check that the DB information supplied will make a connection to the B3 database.
-$db_test = new mysqli($db_host, $db_user, $db_pw, $db_name);
+## (PHP 8.1+ throws an exception on a failed connect, so catch it and show a friendly message instead of a fatal error)
+if($change_db_pw || $is_add) {
+    $db_conn_error = '';
+    try {
+        $db_test = new mysqli($db_host, $db_user, $db_pw, $db_name);
+        $db_conn_error = (string) $db_test->connect_error;
+        $db_test->close();
+    } catch (mysqli_sql_exception $e) {
+        $db_conn_error = $e->getMessage();
+    }
 
-if(($change_db_pw == true) && ($db_test->connect_error)) { // send back with a failed connection message
-    sendBack('<strong>Database Connection Error</strong>
-        <p>The connection information you supplied is incorrect.<br />'.$db_test->connect_error.'</p>'); 
+    if($db_conn_error !== '') { // send back with a failed connection message
+        sendBack('<strong>Database Connection Error</strong>
+            <p>The connection information you supplied is incorrect.<br />'.htmlspecialchars($db_conn_error, ENT_QUOTES).'</p>');
+    }
 }
 
 ## Update DB ##

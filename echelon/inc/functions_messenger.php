@@ -83,6 +83,10 @@ function unique_id()
 class messenger
 {
     var $msg, $replyto, $from, $subject;
+    var $server_name = '', $userid = 0, $username = '', $userip = '';
+    var $board_email = '', $board_contact_name = '';
+    var $email_enable = true, $smtp_delivery = true;
+    var $last_error = '';          // readable reason when send() returned false
     var $addresses = array();
     var $extra_headers = array();
 
@@ -373,6 +377,7 @@ class messenger
     {
         if (!$this->email_config || empty($this->email_enable))
         {
+            $this->last_error = 'Email is switched off (email_enable is false in inc/config.php).';
             return false;
         }
 
@@ -395,7 +400,7 @@ class messenger
 //      }
 
         $contact_name = htmlspecialchars_decode($this->board_contact_name);
-        $board_contact = (($contact_name !== '') ? '"' . mail_encode($contact_name) . '" ' : '') . '<' . $this->board_contact . '>';
+        $board_contact = (($contact_name !== '') ? '"' . mail_encode($contact_name) . '" ' : '') . '<' . $this->board_email . '>';
 
         $break = false;
         $addresses = $this->addresses;
@@ -477,7 +482,7 @@ class messenger
 
             if (!$result)
             {
-                //$this->error('EMAIL', $err_msg);
+                $this->last_error = function_exists('echMailShortError') ? echMailShortError((string) $err_msg) : strip_tags((string) $err_msg);
 
                 // TO CAPTURE AN ERROR MESSAGE
                 //$file = '/home/urt/EchelonEmailError.txt';
@@ -615,29 +620,19 @@ function smtpmail($addresses, $subject, $message, &$err_msg, $email_config, $hea
     $verify_peer = (bool) $smtp_verify_peer;
     $verify_peer_name = (bool) $smtp_verify_peer_name;
     $allow_self_signed = (bool) $smtp_allow_self_signed;
-    $remote_socket = $smtp_host . ':' . $smtp_port;
+    $secure = strtolower((string) ($email_config['smtp_secure'] ?? ''));
+    if ($secure === '' && (string) $smtp_port === '465') { $secure = 'ssl'; }
+    $remote_socket = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $smtp_host . ':' . $smtp_port;
 
     // Set ssl context options, see http://php.net/manual/en/context.ssl.php
     $options['ssl'] = array('verify_peer' => $verify_peer, 'verify_peer_name' => $verify_peer_name, 'allow_self_signed' => $allow_self_signed);
     $socket_context = stream_context_create($options);
 
+    $error_contents = '';
     $smtp->socket = @stream_socket_client($remote_socket, $errno, $errstr, 20, STREAM_CLIENT_CONNECT, $socket_context);
+    if ($smtp->socket && $secure === 'ssl') { $smtp->set_tls_active(); }   // already encrypted: no STARTTLS
     //$collector->uninstall();
     //$error_contents = $collector->format_errors();
-
-    if ($errstr != null) {
-        // can only write if this file exists and it has enough rights
-        // IN CONSOLE:
-        ////cd /var/www/html/echelonv1/files$ 
-        //sudo touch error.txt
-        //sudo chgrp www-data error.txt
-        //chmod 664 error.txt
-
-        $file = '/var/www/html/echelonv1/files/error.txt';
-        $data = array ('Error sending email to', $addresses, 'Subject:', $subject, 'Message:', $message, 'Error No:', $errno, 'Error Str:', $errstr);
-        //array_push($data, );
-        file_put_contents($file, implode("\n", $data), FILE_APPEND);
-    }
 
     if (!$smtp->socket)
     {
@@ -708,9 +703,8 @@ function smtpmail($addresses, $subject, $message, &$err_msg, $email_config, $hea
     // We try to send messages even if a few people do not seem to have valid email addresses, but if no one has, we have to exit here.
     if (!$rcpt)
     {
-        $user->session_begin();
         $err_msg .= '<br /><br />';
-        $err_msg .= '<strong>' . htmlspecialchars($mail_to_address) . '</strong> possibly an invalid email address?';
+        $err_msg .= 'The mail server refused the recipient address (' . htmlspecialchars((string) ($mail_to_address ?? '')) . ').';
         $smtp->close_session($err_msg);
         return false;
     }
@@ -772,6 +766,7 @@ class smtp_class
     var $server_response = '';
     var $socket = 0;
     protected $socket_tls = false;
+    protected $starttls_failed = false;
     var $responses = array();
     var $commands = array();
     var $numeric_response_code = 0;
@@ -784,6 +779,12 @@ class smtp_class
         // Always create a backtrace for admins to identify SMTP problems
         $this->backtrace = true;
         $this->backtrace_log = array();
+    }
+
+    /** The connection is already encrypted (implicit SSL), so STARTTLS must not be tried. */
+    function set_tls_active()
+    {
+        $this->socket_tls = true;
     }
 
     /**
@@ -931,6 +932,11 @@ class smtp_class
         {
             $this->socket_tls = $this->starttls();
 
+            if ($this->starttls_failed)
+            {
+                return 'The mail server offered a secure (STARTTLS) connection but the handshake failed. If it uses a self-signed or mismatched certificate, set smtp_verify_peer and smtp_verify_peer_name to false in inc/config.php (or fix the certificate / use the exact host name on the certificate).';
+            }
+
             if ($this->socket_tls)
             {
                 // Switched to TLS
@@ -1054,8 +1060,13 @@ class smtp_class
 
         if (socket_set_blocking($this->socket, 1))
         {
-            $result = stream_socket_enable_crypto($this->socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+            $result = @stream_socket_enable_crypto($this->socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
             socket_set_blocking($this->socket, (int) $stream_meta['blocked']);
+        }
+
+        if (!$result)
+        {
+            $this->starttls_failed = true;
         }
 
         return $result;

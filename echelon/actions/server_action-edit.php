@@ -2,49 +2,43 @@
 $auth_name = 'server_action';
 require '../inc.php';
 
-# some default data to write to the "Restart" files
-$map= "text";
-if (!empty(filter_input(INPUT_POST, 'map'))) {
-    $map = (cleanvar(filter_input(INPUT_POST, 'map')));
-    //$map = (filter_input(INPUT_POST, 'map'));
+csrfCheck();
+
+$action = (string) filter_input(INPUT_POST, 't');
+$map = trim((string) filter_input(INPUT_POST, 'map'));
+
+# which "job" file each action writes (the job on the game server picks the file up)
+$files = array(
+    'restartb3'  => 'restartb3.txt',
+    'restarturt' => 'restarturt.txt',
+    'restartts3' => 'restartts3.txt',
+    'removemap'  => 'removemap.txt'
+);
+
+if ($action === '' || !isset($files[$action])) {
+    sendBack('There is a problem. There was no valid action specified.');
 }
 
-$action = "";
-if (!empty(filter_input(INPUT_POST, 't'))) {
-    $action = (cleanvar(filter_input(INPUT_POST, 't')));
-    //$action = (filter_input(INPUT_POST, 't'));
+if (empty($server_action_path)) {
+    sendBack('Server actions are not set up. Set $server_action_path in inc/config.php to a folder the web server can write to.');
+}
+$dir = rtrim($server_action_path, '/\\') . '/';
+if (!is_dir($dir) || !is_writable($dir)) {
+    sendBack('The server action folder is missing or not writable by the web server: ' . htmlspecialchars($dir, ENT_QUOTES));
 }
 
-//echlog('warning', $variableName);
-
-if ($action !== "") {
-    $fname = "";
-    if ($action === "restartb3") {
-        $fname = $server_action_path . "restartb3.txt";
-    } else if ($action === "restarturt") {
-        $fname = $server_action_path . "restarturt.txt";
-    } else if ($action === "restartts3") {
-        $fname = $server_action_path . "restartts3.txt";
-    } else if ($action === "removemap") {
-        $fname = $server_action_path . "removemap.txt";
+if ($action === 'removemap') {
+    // the map name ends up in a file that another program acts on, so only a plain file name is accepted
+    if ($map === '' || strlen($map) > 50 || !preg_match('/^[A-Za-z0-9][A-Za-z0-9_\-\.]*$/', $map) || strpos($map, '..') !== false) {
+        sendBack('A map name like ut4_abbey.pk3 is needed (letters, numbers, _ - and . only).');
     }
-    try {
-
-        $file = fopen($fname, 'w'); //creates new file
-        fwrite($file, $map);
-        fclose($file);
-
-        sendGood('The file was created. The job will pick it up.');
-    } catch (Exception $ex) {            
-        sendBack('Error: ' . $ex->getMessage());
-    }
-    
-//    if (!file_put_contents($mapcycleFile, $data)) :
-//        sendBack('There is a problem. The mapcycle.txt has not been written.');
-//    endif;
+    $content = $map;
+} else {
+    $content = 'text'; // the restart jobs only look at whether the file exists
 }
-else {
-    sendBack('There is a problem. There was no action specified.');  
+
+if (file_put_contents($dir . $files[$action], $content, LOCK_EX) === false) {
+    sendBack('The job file could not be written.');
 }
-        
-?>
+
+sendGood('The file was created. The job will pick it up.');

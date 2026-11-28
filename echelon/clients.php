@@ -117,7 +117,7 @@ if(!$db->error) :
 <div class="card">
 <div class="card-header">
     <h5 class="my-auto">Client Listings
-    <small class="my-1 float-sm-right"><?php echo $game_name; ?></small>
+    <small class="my-1 float-sm-right"><?php echo echClean($game_name); ?></small>
     </h5>
     <?php
     if($search_type == "all") {

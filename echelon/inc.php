@@ -11,10 +11,11 @@ if(INSTALLED != 'yes') { // if echelon is not install (a constant is added to th
 }
 
 require_once __DIR__ . '/inc/functions.php'; // require all the basic functions used in this site
+require_once __DIR__ . '/inc/mail.php'; // e-mail sending (SMTP or PHP mail())
+require_once __DIR__ . '/inc/themes.php'; // themes (colours, fonts) - see themes/README.md
 require_once __DIR__ . '/inc/maps.php'; // map config helpers (thumbnails, game types, validation)
 require_once __DIR__ . '/inc/geo.php'; // IP geolocation for the world map
-//require_once 'inc/utf_tools.php'; // require pre-req for email
-// the email functions are only needed when mail is actually sent - see sendCTrackerMail()/user-add.php, which require it on demand
+// the SMTP code (inc/functions_messenger.php) is loaded on demand by echSendMail() in inc/mail.php
 require_once __DIR__ . '/classes/dbl-class.php'; // class to preform all DB related actions
 $dbl = DBL::getInstance(); // start connection to the local Echelon DB
 

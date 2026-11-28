@@ -1,0 +1,22 @@
+{
+  "name": "Forest",
+  "author": "Echelon",
+  "version": "1.0",
+  "description": "Calm green with a dark pine sidebar.",
+  "light": {
+    "accent": "#2f7d32",
+    "bg": "#f0f5f0",
+    "card": "#ffffff",
+    "text": "#17231a",
+    "sidebar": "#14241a"
+  },
+  "dark": {
+    "accent": "#69db7c",
+    "bg": "#0c130e",
+    "card": "#131c15",
+    "text": "#e3ece5",
+    "sidebar": "#09100b"
+  },
+  "radius": 10,
+  "font": "system"
+}

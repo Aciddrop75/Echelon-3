@@ -1,0 +1,22 @@
+{
+  "name": "Violet",
+  "author": "Echelon",
+  "version": "1.0",
+  "description": "Soft purple, slightly rounder corners.",
+  "light": {
+    "accent": "#6741d9",
+    "bg": "#f4f2fa",
+    "card": "#ffffff",
+    "text": "#1d1730",
+    "sidebar": "#1a1330"
+  },
+  "dark": {
+    "accent": "#9775fa",
+    "bg": "#0f0c18",
+    "card": "#171325",
+    "text": "#e8e4f3",
+    "sidebar": "#0b0812"
+  },
+  "radius": 14,
+  "font": "rounded"
+}

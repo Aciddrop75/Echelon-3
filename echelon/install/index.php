@@ -15,6 +15,7 @@
         define("INSTALLED", 'no');
         
 	require '../inc/functions.php';
+	require '../inc/mail.php';
 	require '../classes/session-class.php';
 	require '../classes/members-class.php';
         
@@ -163,18 +164,12 @@
             $body .= 'The B3 Dev. Team';
             $body .= '</body></html>';
 
-            $headers = "From: echelon@" . ($_SERVER['HTTP_HOST'] ?? null) . "\r\n";
-            $headers .= "Reply-To: " . $email . "\r\n";
-            $headers .= "MIME-Version: 1.0\r\n";
-            $headers .= "Content-Type: text/html; charset=ISO-8859-1\r\n";
-
-            $subject = "Echelon Admin User Setup";
-
-            // send email
-            if(!mail($email, $subject, $body, $headers)) {
-                sendback('There was a problem sending the user login information email. This is your username: admin and your password is: '.$user_pw);
+            // send email (no SMTP settings exist yet at install time, so this uses the server's mail program)
+            if(!echSendMail($email, 'Echelon Admin User Setup', $body, $mail_err)) {
+                // the mail could not be sent: show the login on screen instead so nobody is locked out
+                sendback('The login e-mail could not be sent (' . $mail_err . '). WRITE THIS DOWN - username: admin and password: '.$user_pw.' (then set up e-mail in inc/config.php).');
             }
-                    
+
             ## Done ##
             send('index.php?t=done'); // send to a thankyou done page that explains what next
             sendback('This is your username: admin and your password is: '.$user_pw); //jankiest way of doing it, but should work 

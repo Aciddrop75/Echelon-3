@@ -27,12 +27,13 @@ require 'inc/header.php';
 <div class="card">
 <div class="card-header">
     <h5 class="my-auto">Server Actions
-    <small class="my-1 float-sm-right"><?php echo $game_name; ?></small>
+    <small class="my-1 float-sm-right"><?php echo echClean($game_name); ?></small>
     </h5>			
 </div>
     
 <div class="card-body table table-hover table-sm table-responsive">
     <form id="server_actionform" method="post" action="actions/server_action-edit.php">
+    <input type="hidden" name="csrf" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES); ?>">
     <input id="t" name="t" type="hidden" value="" />
     
     <table width="100%">
@@ -56,7 +57,7 @@ require 'inc/header.php';
                 <td>Remove Map from game directory</td>
                 <td>Map Full Name</td>
                 <td>
-                    <input id="map" name="map" type="text" value="<?php echo $map ?>" maxlength="50" placeholder="ut4_mapname.pk3" />
+                    <input id="map" name="map" type="text" value="<?php echo echClean($map); ?>" maxlength="50" placeholder="ut4_mapname.pk3" />
                 </td>
                 <td>
                     <button id="remove" type="button" onclick="doRemoveMap()">Remove Map</button>

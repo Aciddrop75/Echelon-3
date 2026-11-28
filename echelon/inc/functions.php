@@ -78,7 +78,7 @@ function delUserLink($id, $token) {
 
 function editUserLink($id, $name) {
 
-    return '<a href="sa.php?t=edituser&amp;id='.$id.'" title="Edit '. $name .'"><i class="fas fa-user-edit"></i></a>';
+    return '<a href="sa.php?t=edituser&amp;id='.(int) $id.'" title="Edit '. echClean($name) .'"><i class="fas fa-user-edit"></i></a>';
 	
 }
 
@@ -468,6 +468,42 @@ function cleanvar($var) {
 } // end clean var
 
 /**
+ * Clean a value that must be stored exactly as typed (passwords, rcon passwords,
+ * file paths, URLs). cleanvar() HTML-encodes, which silently corrupts anything
+ * containing & < > ' " or accented letters, so secrets never go through it.
+ */
+function cleanSecret($var) {
+    if(!is_scalar($var)) {
+        return '';
+    }
+    return str_replace("\0", '', (string) $var);
+}
+
+/**
+ * Clean a plain value (path, URL, host name, user name): strip tags and trim,
+ * but do not HTML-encode it. Output is escaped when it is displayed.
+ */
+function cleanPlain($var) {
+    if(!is_scalar($var)) {
+        return '';
+    }
+    return trim(strip_tags(str_replace("\0", '', (string) $var)));
+}
+
+/**
+ * Escape a value that Echelon itself stored (site name, server names, group names,
+ * display names...) for HTML output. Older versions saved these HTML-encoded, so the
+ * value is decoded first; escaping afterwards means the result is the same for old
+ * and new rows and can never double-encode. Safe to call on an already escaped string.
+ */
+function echClean($text) {
+    if($text === null || $text === '') {
+        return '';
+    }
+    return htmlspecialchars(html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8');
+}
+
+/**
  * Send a user back to the referring page with an error
  *
  * @param string $error - the error message that will be sent to the user
@@ -590,6 +626,7 @@ function guidCheckLink($guid) {
  * @return string $msg - the link to whois the IP
  */
 function ipLink($ip) {
+    $ip = echClean($ip);
     $msg = '<a href="http://whois.domaintools.com/'.$ip.'/" class="external" title="WhoIs IP Search this User">'.$ip.'</a>';
     return $msg;
 }
@@ -606,6 +643,8 @@ function emailLink($email, $name) {
         $name = $email;
     }
 
+    $email = echClean($email);
+    $name = echClean($name);
     $msg = '<a href="mailto:'.$email.'" title="Send '.$name.' an email">'.$email.'</a>';
     return $msg;
 }
@@ -626,17 +665,21 @@ function echUserLink($id, $name, $name_title = NULL, $name_box = NULL) {
     if(empty($name)) {
         $name = $id;
     }
-    
-    if(empty($name_box)) {
+
+    $name = echClean($name);
+    $name_title = echClean($name_title);
+
+    if(empty($name_box)) { // $name_box may carry markup (an icon), the caller is responsible for it
         $name_box = $name;
     }
 
-    $msg = '<a href="sa.php?t=user&amp;id='.$id.'" title="View '.$name_title.' in more detail">'.$name_box.'</a>';
+    $msg = '<a href="sa.php?t=user&amp;id='.(int) $id.'" title="View '.$name_title.' in more detail">'.$name_box.'</a>';
     return $msg;
 }
 
 function echGroupLink($id, $name) {
-    $msg = '<a href="sa.php?t=perms-group&amp;id='.$id.'" title="View group '.$name.' in more detail">'.$name.'</a>';
+    $name = echClean($name);
+    $msg = '<a href="sa.php?t=perms-group&amp;id='.(int) $id.'" title="View group '.$name.' in more detail">'.$name.'</a>';
     return $msg;
 }
 
@@ -865,6 +908,8 @@ function echLog($type, $message, $code = NULL, $traces = NULL) {
         'warning'      => 'WARNING',
         'debug'        => 'DEBUG',
         'mapconfig'    => 'MAPCONFIG',
+        'email'        => 'EMAIL',
+        'appearance'   => 'APPEARANCE',
         'error'        => 'ERROR',
     );
     $type_msg = $labels[$type] ?? 'ERROR';
@@ -999,6 +1044,16 @@ function ifTokenBad($place) {
 /**
  * Echos out all the different types of error/success/warning messages
  */
+/**
+ * Flash messages may carry basic formatting (set by the code) but never scripts or event handlers,
+ * even when a message was built from something a user typed.
+ */
+function flashClean($msg) {
+    $msg = strip_tags((string) $msg, '<strong><b><em><i><br><p><code><ul><li>');
+    // strip_tags keeps attributes on the allowed tags, so drop them (onmouseover= etc.)
+    return preg_replace('#<(strong|b|em|i|p|code|ul|li)\b[^>]*>#i', '<$1>', $msg);
+}
+
 function errors() {
     $message = '';
     
@@ -1013,17 +1068,17 @@ function errors() {
     }
     
     if($_SESSION['good'] != '') {
-        $message .= '<div class="alert alert-success alert-dismissible fade show m-2" role="alert"><button type="button" class="close" data-dismiss="alert">&times;</button><strong>Success!</strong>  '.$_SESSION['good'].'</div>';
+        $message .= '<div class="alert alert-success alert-dismissible fade show m-2" role="alert"><button type="button" class="close" data-dismiss="alert">&times;</button><strong>Success!</strong>  '.flashClean($_SESSION['good']).'</div>';
         $_SESSION['good'] = '';
     }
 	
     if($_SESSION['error'] != '') {
-        $message .= '<div class="alert alert-danger alert-dismissible fade show m-2" role="alert"><button type="button" class="close" data-dismiss="alert">&times;</button><strong>Error!</strong> '.$_SESSION['error'].'</div>';
+        $message .= '<div class="alert alert-danger alert-dismissible fade show m-2" role="alert"><button type="button" class="close" data-dismiss="alert">&times;</button><strong>Error!</strong> '.flashClean($_SESSION['error']).'</div>';
         $_SESSION['error'] = '';
     }
 	
     if($_SESSION['warning'] != '') {
-        $message .= '<div class="alert alert-warning alert-dismissible fade show m-2" role="alert"><button type="button" class="close" data-dismiss="alert">&times;</button><strong>Warning!</strong> '.$_SESSION['warning'].'</div>';
+        $message .= '<div class="alert alert-warning alert-dismissible fade show m-2" role="alert"><button type="button" class="close" data-dismiss="alert">&times;</button><strong>Warning!</strong> '.flashClean($_SESSION['warning']).'</div>';
         $_SESSION['warning'] = '';
     }
     

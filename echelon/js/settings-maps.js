@@ -12,31 +12,88 @@
     }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-    /* ---- game files folder ---- */
-    var dirs = $('sm-dirs'), dmsg = $('sm-dirs-msg');
-    var sug = $('sm-suggest');
+    /* ---- game folders ---- */
+    var rowsEl = $('sm-folders-rows'), dmsg = $('sm-dirs-msg'), sug = $('sm-suggest'), dataEl = $('sm-folders-data');
+    var state = { max: 12, folders: [] };
+    try { state = JSON.parse(dataEl.textContent); } catch (e) { /* empty list */ }
+    var SRC = { server: 'found through a game server\'s mapcycle file', config: 'set in inc/config.php (MAP_PK3_DIR)' };
+
+    function statusHtml(f) {
+        if (f.src && f.src !== 'saved') { return '<span class="text-muted" title="' + esc(SRC[f.src] || '') + '">' + (f.src === 'server' ? 'from a server' : 'config.php') + '</span>' + (f.readable ? ' &middot; ' + f.pk3 + (f.pk3 === 1 ? ' file' : ' files') : ' <span class="text-danger">not readable</span>'); }
+        if (f.checked === false) { return '<span class="text-muted">not saved yet</span>'; }
+        if (!f.exists) { return '<span class="text-danger"><i class="fas fa-times-circle"></i> not found</span>'; }
+        if (!f.readable) { return '<span class="text-danger"><i class="fas fa-times-circle"></i> not readable</span>'; }
+        return '<i class="fas fa-check-circle text-success"></i> ' + f.pk3 + (f.pk3 === 1 ? ' file' : ' files') + (f.writable ? '' : ' <span class="text-warning" title="The web server user cannot write here, so downloads cannot be saved in this folder"><i class="fas fa-lock"></i> read only</span>');
+    }
+    function addRow(f) {
+        var tr = document.createElement('tr');
+        var auto = f.src && f.src !== 'saved';
+        tr.dataset.auto = auto ? '1' : '';
+        tr.innerHTML = '<td><input type="text" class="form-control form-control-sm" maxlength="40" placeholder="e.g. Server 2" aria-label="Folder name" value="' + esc(f.label || '') + '"' + (auto ? ' disabled' : '') + '></td>' +
+            '<td><input type="text" class="form-control form-control-sm" spellcheck="false" placeholder="/home/urt/GameServer/q3ut4" aria-label="Folder path" value="' + esc(f.path || '') + '"' + (auto ? ' disabled' : '') + '></td>' +
+            '<td class="align-middle" style="font-size:13px">' + statusHtml(f) + '</td>' +
+            '<td class="align-middle text-right">' + (auto ? '' : '<button type="button" class="btn btn-link btn-sm text-danger p-0" title="Remove this folder" aria-label="Remove this folder"><i class="fas fa-trash-alt"></i></button>') + '</td>';
+        rowsEl.appendChild(tr);
+        return tr;
+    }
+    function paint() {
+        rowsEl.innerHTML = '';
+        (state.folders || []).forEach(addRow);
+        if (!rowsEl.children.length) { addRow({ label: '', path: '', checked: false }); }
+    }
+    function savedRows() {
+        var out = [];
+        Array.prototype.forEach.call(rowsEl.children, function (tr) {
+            if (tr.dataset.auto) { return; }
+            var i = tr.querySelectorAll('input'), path = i[1].value.trim();
+            if (path) { out.push({ label: i[0].value.trim(), path: path }); }
+        });
+        return out;
+    }
+    function hasPath(p) {
+        return savedRows().some(function (r) { return r.path === p; }) || (state.folders || []).some(function (f) { return f.src && f.src !== 'saved' && f.path === p; });
+    }
+    paint();
+    $('sm-folder-add').addEventListener('click', function () {
+        if (savedRows().length >= state.max) { dmsg.textContent = 'The most Echelon keeps is ' + state.max + ' folders.'; return; }
+        var tr = addRow({ label: '', path: '', checked: false }); tr.querySelector('input').focus();
+    });
+    rowsEl.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) { return; }
+        var tr = b.closest('tr'); tr.parentNode.removeChild(tr);
+        if (!rowsEl.children.length) { addRow({ label: '', path: '', checked: false }); }
+    });
     if (sug) {
         sug.addEventListener('click', function (e) {
             var b = e.target.closest('button[data-path]');
-            if (!b) { return; }
-            var lines = dirs.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-            if (lines.indexOf(b.dataset.path) < 0) { lines.push(b.dataset.path); }
-            dirs.value = lines.join('\n');
+            if (!b || hasPath(b.dataset.path)) { return; }
+            // fill an empty row if there is one, otherwise add one
+            var empty = null;
+            Array.prototype.forEach.call(rowsEl.children, function (tr) { var i = tr.querySelectorAll('input'); if (!empty && !tr.dataset.auto && !i[1].value.trim()) { empty = tr; } });
+            var tr = empty || addRow({ label: '', path: '', checked: false });
+            var i = tr.querySelectorAll('input'); i[1].value = b.dataset.path;
+            if (!i[0].value) { i[0].focus(); }
+            b.parentNode.removeChild(b);
+            if (!sug.querySelector('button')) { sug.hidden = true; }
         });
     }
     function saveDirs(scan) {
         dmsg.innerHTML = scan ? 'Saving and looking through the map files&hellip;' : 'Saving&hellip;';
-        var f = { t: 'setdir', dirs: dirs.value }; if (scan) { f.scan = '1'; }
+        var f = { t: 'setdir', folders: JSON.stringify(savedRows()) }; if (scan) { f.scan = '1'; }
         post('actions/b3/mapconfig-extract.php', f).then(function (r) {
             if (!r.ok) { dmsg.innerHTML = '<span class="text-danger">' + (r.error || 'Could not save.') + '</span>'; return; }
             var total = 0; (r.dirs || []).forEach(function (d) { total += d.pk3; });
-            var txt = (r.dirs || []).length ? '<i class="fas fa-check-circle text-success"></i> Saved. ' + total + ' map file' + (total === 1 ? '' : 's') + ' found.' : 'Folder cleared.';
+            var txt = (r.dirs || []).length ? '<i class="fas fa-check-circle text-success"></i> Saved ' + r.dirs.length + ' folder' + (r.dirs.length === 1 ? '' : 's') + '. ' + total + ' map file' + (total === 1 ? '' : 's') + ' found.' : 'Folders cleared.';
             if (scan) {
                 var n = (r.saved || []).length;
                 txt += ' ' + (n ? 'Added ' + n + ' map picture' + (n === 1 ? '' : 's') + '.' : 'No new map pictures were found.');
                 if ((r.errors || []).length) { txt += ' ' + r.errors.length + ' problem(s): ' + esc(r.errors[0]); }
             }
             dmsg.innerHTML = txt;
+            // show the new status of every folder
+            post('actions/b3/mapconfig-extract.php', { t: 'folders' }).then(function (l) {
+                if (l.ok) { state.folders = l.folders; paint(); }
+            });
         }).catch(function () { dmsg.textContent = 'Could not reach the server.'; });
     }
     $('sm-save-dirs').addEventListener('click', function () { saveDirs(false); });

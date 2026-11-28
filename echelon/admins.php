@@ -98,7 +98,7 @@ if(!$db->error) :
             foreach($data_set as $data): // get data from query and loop
                 $cid = $data['id'];
                 $name = $data['name'];
-                $level = $data['level'];
+                $level = tableClean($data['level']);
                 $connections = $data['connections'];
                 $time_edit = $data['time_edit'];
 

@@ -18,6 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     mcJson(false, array('error' => 'POST required.'), 405);
 }
 csrfCheck(true);
+session_write_close(); // the work below can take a while: release the session lock so the rest of Echelon keeps responding
 
 $id = $_POST['id'] ?? '';
 if (!is_string($id) || !ctype_digit($id)) {

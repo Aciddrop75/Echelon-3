@@ -53,9 +53,15 @@ $query = sprintf("SELECT c.id, c.name, c.connections, c.time_edit, g.name as lev
 	WHERE c.group_bits <= 2 AND(%d - c.time_edit < %d*60*60*24 ) 
 	AND connections > %d AND c.id != 1 ", $time, $lenght, $connections_limit);
 	
+$query_params = array();
 foreach ($clan_tags as $tag) {
 	// run through array appending clantag section for each value in the array
-	$query .= "AND c.name NOT LIKE '%".$tag."%' ";
+	$tag = trim($tag);
+	if($tag === '') {
+		continue; // an empty tag (stray comma) would be "NOT LIKE '%%'" and hide every player
+	}
+	$query .= "AND c.name NOT LIKE ? ";
+	$query_params[] = '%' . addcslashes($tag, '%_\\') . '%'; // the tag is data, not a LIKE pattern
 }
 
 $query .= sprintf("ORDER BY %s", $orderby);
@@ -112,7 +118,7 @@ if(!$db->error) :
             foreach($data_set as $clients): // get data from query and loop
                 $cid = $clients['id'];
                 $name = $clients['name'];
-                $level = $clients['level'];
+                $level = tableClean($clients['level']);
                 $connections = $clients['connections'];
                 $time_edit = $clients['time_edit'];
 
@@ -127,7 +133,7 @@ if(!$db->error) :
                 // setup heredoc (table data)			
                 $data = <<<EOD
                 <tr class="$alter">
-                    <td><strong>$client</td>
+                    <td><strong>$client</strong></td>
                     <td>$connections</td>
                     <td>@$cid</td>
                     <td>$level</td>

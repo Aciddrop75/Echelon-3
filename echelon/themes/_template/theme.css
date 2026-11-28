@@ -1,0 +1,13 @@
+/* Optional: extra CSS for your theme.
+   Only needed when the five colours, the corner radius and the font are not enough.
+   To use it, set  "css": true  in theme.json.
+
+   Everything on the page reads its colours from CSS variables, so the simplest tweaks are
+   variable overrides.  Scope them to your theme so they never leak into other themes:
+
+   html[data-skin="my-theme"] { --shadow: none; }
+   html[data-skin="my-theme"][data-theme="dark"] .card { border-color: var(--accent-line); }
+
+   (replace my-theme with the name of your folder). A few handy variables:
+   --accent --accent-soft --bg --card --text --muted --line --ink (sidebar) --radius --font
+*/

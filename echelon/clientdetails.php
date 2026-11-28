@@ -73,7 +73,7 @@ require 'inc/header.php';
                     echo 'Un-registered';
                 }
                 else {
-                    echo $user_group;
+                    echo tableClean($user_group);
                 }
                 ?>
             </td>
@@ -93,7 +93,7 @@ require 'inc/header.php';
                         guidCheckLink($guid);
                     }
                     else {
-                        echo $guid.' <span class="red" title="This guid is only 31 characters long, it should be 32 characters!">['. $guid_len .']</span>';
+                        echo tableClean($guid).' <span class="red" title="This guid is only 31 characters long, it should be 32 characters!">['. $guid_len .']</span>';
                     }
 
                 } elseif($mem->reqLevel('view_half_guid')) { // if allowed to see the last 8 chars of guid
@@ -102,7 +102,7 @@ require 'inc/header.php';
                         $half_guid = substr($guid, -8); // get the last 8 characters of the guid
                         guidCheckLink($half_guid);
                     } else {
-                        echo $guid.' <span class="red" title="This guid is only 31 characters long, it should be 32 characters!">['. $guid_len .']</span>';
+                        echo tableClean($guid).' <span class="red" title="This guid is only 31 characters long, it should be 32 characters!">['. $guid_len .']</span>';
                     }
 
                 } else { // if not allowed to see any part of the guid
@@ -151,9 +151,9 @@ require 'inc/header.php';
         </tr>
         <tr>
             <th>Last App Client</th>
-                <td><?php echo $app; ?></td>
+                <td><?php echo tableClean($app); ?></td>
             <th>Country Code</th>
-            <td><?php echo $isocode; ?> &nbsp; <a href="https://www.nationsonline.org/oneworld/country_code_list.htm" target="_blank">List</a></td>
+            <td><?php echo tableClean($isocode); ?> &nbsp; <a href="https://www.nationsonline.org/oneworld/country_code_list.htm" target="_blank">List</a></td>
         </tr>
     </tbody>
 </table>
@@ -234,9 +234,9 @@ require 'inc/header.php';
                         </div>
                     </div>
                     <input type="hidden" name="cid" value="<?php echo $cid; ?>" />
-                    <input type="hidden" name="c-name" value="<?php echo $name; ?>" />
+                    <input type="hidden" name="c-name" value="<?php echo tableClean($name); ?>" />
                     <input type="hidden" name="c-ip" value="<?php echo $ip; ?>" />
-                    <input type="hidden" name="c-pbid" value="<?php echo $guid; ?>" />
+                    <input type="hidden" name="c-pbid" value="<?php echo tableClean($guid); ?>" />
                     <input type="hidden" name="token" value="<?php echo $ban_token; ?>" />
 
                     <button class="btn btn-danger float-right my-1" type="submit" name="ban-sub" value="Ban User" title="Banhammer dat snitch">Ban User</button>
@@ -260,7 +260,7 @@ require 'inc/header.php';
                                 <?php
                                     foreach($b3_groups as $group) :
                                         $gid = $group['id'];
-                                        $gname = $group['name'];
+                                        $gname = tableClean($group['name']);
                                         if($group_bits == $gid) {
                                             echo '<option value="'.$gid.'" selected="selected">'.$gname.'</option>';
                                         }
@@ -302,7 +302,7 @@ require 'inc/header.php';
                                 <?php
                                     foreach($b3_groups as $group) :
                                         $gid = $group['id'];
-                                        $gname = $group['name'];
+                                        $gname = tableClean($group['name']);
                                         if($mask_level == $gid) {
                                             echo '<option value="'.$gid.'" selected="selected">'.$gname.'</option>';
                                         }
@@ -333,7 +333,7 @@ require 'inc/header.php';
                     <div class="form-row">
                         <label class="col-form-label col-sm-4" for="greeting">Greeting Message</label>
                         <div class="col-md-4">
-                            <textarea class="form-control" rows="3" name="greeting" id="greeting"><?php echo $greeting; ?></textarea>
+                            <textarea class="form-control" rows="3" name="greeting" id="greeting"><?php echo tableClean($greeting); ?></textarea>
                         </div>
                     </div>	
                         <input type="hidden" name="token" value="<?php echo $greeting_token; ?>" />
@@ -507,6 +507,7 @@ require 'inc/header.php';
 
                 $time_add = date($tformat, $time_add);
                 $time_edit = date($tformat, $time_edit);
+                $alias = tableClean($alias);
 
                 $alter = alter();
 
@@ -527,7 +528,7 @@ EOD;
 		
         else : // if there are no aliases connected with this user then put out a small and short message
 
-            echo '<tr><td colspan="4">'.$name.' has no aliases.</td></tr>';
+            echo '<tr><td colspan="4">'.tableClean($name).' has no aliases.</td></tr>';
 
         endif;
 	?>
@@ -567,6 +568,7 @@ EOD;
 	
                 $time_add = date($tformat, $time_add);
                 $time_edit = date($tformat, $time_edit);
+                $ip = tableClean($ip);
 
                 $alter = alter();
 
@@ -606,7 +608,7 @@ EOD;
 		
         else : // if there are no aliases connected with this user then put out a small and short message
 
-            echo '<tr><td colspan="4">'.$name.' has no IP-aliases.</td></tr>';
+            echo '<tr><td colspan="4">'.tableClean($name).' has no IP-aliases.</td></tr>';
 
         endif;
     ?>

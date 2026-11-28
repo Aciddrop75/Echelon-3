@@ -327,30 +327,115 @@ function mapReadForm() {
  * levelshots/<mapname>.jpg (or .tga), which is the picture shown on the game's map selection screen.
  * ---------------------------------------------------------------------------------------------------- */
 
-/**
- * Folders that hold the .pk3 files, in this order of preference:
- *  1. the folder(s) the admin entered (Settings > Maps, or the Map Config page); one per "|" in the setting
+/* ------------------------------------------------------------------------------------------------------
+ * Game folders
+ *
+ * A machine can run several game servers, each with its own folder of .pk3 files. Echelon keeps a list of
+ * them (up to MAP_FOLDERS_MAX), each with an optional name such as "Server 2 - CTF". Folders come from:
+ *  1. the list an admin saved (Settings > Maps & World Map, section 1); each entry is one row map_dir_N = "name<TAB>path"
+ *     (the old single setting map_pk3_dir, one path per "|", is still read when no list has been saved)
  *  2. MAP_PK3_DIR in inc/config.php (a path, or an array of paths)
- *  3. the folder of the server's Mapcycle File, because the game keeps both in one place
- * Only folders the web server can read are returned.
- */
-function mapPk3Dirs($mapcycleFile = '') {
-    $dirs = array();
-    $saved = function_exists('geoCfg') ? (string) geoCfg('map_pk3_dir', '') : '';
-    if ($saved !== '') { $dirs = explode('|', $saved); }
-    if (defined('MAP_PK3_DIR')) {
-        $c = MAP_PK3_DIR;
-        $dirs = array_merge($dirs, is_array($c) ? $c : array($c));
-    }
-    if (!$dirs && $mapcycleFile !== '') {
-        $dirs = array(dirname($mapcycleFile));
-    }
+ *  3. the folder of every game server's Mapcycle File (all servers, all games) when it holds .pk3 files
+ * Only folders the web server can read are used for scanning.
+ * ---------------------------------------------------------------------------------------------------- */
+const MAP_FOLDERS_MAX = 12;
+
+/** The saved list: [[label, path], ...] */
+function mapFolderStore() {
     $out = array();
-    foreach ($dirs as $d) {
-        $d = rtrim(trim((string) $d), '/\\');
-        if ($d !== '' && @is_dir($d) && @is_readable($d)) { $out[] = $d; }
+    for ($i = 1; $i <= MAP_FOLDERS_MAX; $i++) {
+        $v = (string) geoCfg('map_dir_' . $i, '');
+        if (trim($v) === '') { continue; }
+        $parts = explode("\t", $v, 2);
+        $label = count($parts) === 2 ? $parts[0] : '';
+        $path = rtrim(trim(count($parts) === 2 ? $parts[1] : $parts[0]), '/\\');
+        if ($path !== '') { $out[] = array('label' => trim($label), 'path' => $path); }
     }
-    return array_values(array_unique($out));
+    if (!$out) { // older versions kept one setting with the paths separated by |
+        foreach (explode('|', (string) geoCfg('map_pk3_dir', '')) as $p) {
+            $p = rtrim(trim($p), '/\\');
+            if ($p !== '') { $out[] = array('label' => '', 'path' => $p); }
+        }
+    }
+    return $out;
+}
+
+/** Save the list (already checked with mapPathClean). Each item: ['label' => text, 'path' => clean path] */
+function mapFolderSave(array $list) {
+    global $dbl, $config;
+    $list = array_slice(array_values($list), 0, MAP_FOLDERS_MAX);
+    for ($i = 1; $i <= MAP_FOLDERS_MAX; $i++) {
+        $key = 'map_dir_' . $i;
+        $label = isset($list[$i - 1]) ? trim(preg_replace('/[\x00-\x1f|]+/', ' ', (string) $list[$i - 1]['label'])) : '';
+        $label = function_exists('mb_substr') ? mb_substr($label, 0, 40) : substr($label, 0, 40);
+        $val = isset($list[$i - 1]) ? $label . "\t" . $list[$i - 1]['path'] : '';
+        if ($val !== '' || (string) geoCfg($key, '') !== '') {
+            $dbl->saveSetting($key, $val);
+            $config['cosmos'][$key] = $val;
+        }
+    }
+    if ((string) geoCfg('map_pk3_dir', '') !== '') { // the old single setting is replaced by the list
+        $dbl->saveSetting('map_pk3_dir', '');
+        $config['cosmos']['map_pk3_dir'] = '';
+    }
+}
+
+/**
+ * Every game folder Echelon knows about, in order: [['path','label','src','exists','readable','writable','pk3'], ...]
+ * src is 'saved', 'config' (MAP_PK3_DIR) or 'server' (found through a game server's Mapcycle File).
+ */
+function mapGameFolders($mapcycleFile = '') {
+    global $dbl;
+    $list = array(); $seen = array();
+    $add = function ($path, $label, $src) use (&$list, &$seen) {
+        $path = rtrim(trim((string) $path), '/\\');
+        if ($path === '') { return; }
+        $key = (string) (@realpath($path) ?: $path);
+        if (DIRECTORY_SEPARATOR === '\\') { $key = strtolower($key); }
+        if (isset($seen[$key])) { return; }
+        $seen[$key] = true;
+        $isdir = @is_dir($path);
+        $read = $isdir && @is_readable($path);
+        $list[] = array(
+            'path' => $path, 'label' => $label, 'src' => $src, 'exists' => $isdir, 'readable' => $read,
+            'writable' => $read && @is_writable($path),
+            'pk3' => $read ? count((array) @glob($path . '/*.[pP][kK]3')) : 0,
+        );
+    };
+    foreach (mapFolderStore() as $f) { $add($f['path'], $f['label'], 'saved'); }
+    if (defined('MAP_PK3_DIR')) {
+        foreach ((array) MAP_PK3_DIR as $c) { $add($c, '', 'config'); }
+    }
+    $have = count($list);
+    $servers = array();
+    if (isset($dbl) && is_object($dbl) && method_exists($dbl, 'getAllServerFiles')) { $servers = (array) $dbl->getAllServerFiles(); }
+    if ($mapcycleFile !== '') { array_unshift($servers, array('name' => '', 'mapcyclefile' => $mapcycleFile)); }
+    foreach ($servers as $sv) {
+        $mc = trim((string) ($sv['mapcyclefile'] ?? ''));
+        if ($mc === '') { continue; }
+        $d = rtrim(dirname($mc), '/\\');
+        if ($d === '' || $d === '.') { continue; }
+        // beside a mapcycle file that is not in a game folder (e.g. a web folder) there are no maps: only use it when it has some, or when nothing else is known
+        if ($have === 0 || count((array) @glob($d . '/*.[pP][kK]3')) > 0) {
+            $nm = trim((string) ($sv['name'] ?? ''));
+            $add($d, $nm !== '' ? 'Server: ' . $nm : '', 'server');
+        }
+    }
+    return $list;
+}
+
+/** Paths of the readable game folders (what scans and the map list use) */
+function mapPk3Dirs($mapcycleFile = '') {
+    $out = array();
+    foreach (mapGameFolders($mapcycleFile) as $f) { if ($f['readable']) { $out[] = $f['path']; } }
+    return $out;
+}
+
+/** The name to show for a folder: its label, or the last parts of its path */
+function mapFolderName(array $f) {
+    if (!empty($f['label'])) { return $f['label']; }
+    $parts = preg_split('#[/\\\\]+#', trim($f['path'], '/\\'));
+    return implode('/', array_slice($parts, -2));
 }
 
 /**
@@ -359,7 +444,7 @@ function mapPk3Dirs($mapcycleFile = '') {
  */
 function mapPathClean($p) {
     $p = trim((string) $p);
-    if ($p === '' || strpos($p, "\0") !== false || strlen($p) > 200) { return array(null, 'Please enter the full path of the folder.'); }
+    if ($p === '' || preg_match('/[\x00-\x1f]/', $p) || strlen($p) > 200) { return array(null, 'Please enter the full path of the folder.'); }
     if (strpos($p, '://') !== false || preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $p)) { return array(null, 'Please enter a plain folder path (no web addresses and no "..").'); }
     if (!preg_match('#^(/|[A-Za-z]:[/\\\\]|\\\\\\\\)#', $p)) { return array(null, 'The path must be absolute, for example /home/urt/.q3a/q3ut4 or C:\\UrbanTerror\\q3ut4.'); }
     $p = rtrim($p, '/\\');
@@ -368,18 +453,49 @@ function mapPathClean($p) {
     return array($p, '');
 }
 
-/** Likely game folders that exist and are readable here, to offer as one-click suggestions */
+/**
+ * Game folders running on this machine that are not in the list yet. Looks at the game servers that are running
+ * right now (their command line says where their files are) and at the usual install places.
+ * Returns [['path', 'why', 'pk3'], ...]
+ */
 function mapPk3Suggestions($mapcycleFile = '') {
-    $c = array();
-    if ($mapcycleFile !== '') { $c[] = dirname($mapcycleFile); }
-    foreach (array('/home/*/.q3a/q3ut4', '/home/*/.config/UrbanTerror/q3ut4', '/home/*/UrbanTerror43/q3ut4', '/opt/urbanterror/q3ut4', '/opt/UrbanTerror43/q3ut4', '/usr/lib/urbanterror/q3ut4', '/usr/share/urbanterror/q3ut4', '/usr/local/games/urbanterror/q3ut4', '/srv/urbanterror/q3ut4') as $g) {
-        foreach ((array) @glob($g) as $d) { $c[] = $d; }
+    $known = array();
+    foreach (mapGameFolders($mapcycleFile) as $f) { $known[(string) (@realpath($f['path']) ?: $f['path'])] = true; }
+    $cand = array(); // path => why
+    $put = function ($p, $why) use (&$cand) { $p = rtrim((string) $p, '/\\'); if ($p !== '' && ($r = @realpath($p))) { $p = $r; } if ($p !== '' && !isset($cand[$p])) { $cand[$p] = $why; } };
+
+    // 1. game servers that are running (Linux): fs_homepath / fs_basepath / fs_game on their command line
+    foreach ((array) @glob('/proc/[0-9]*/cmdline') as $cf) {
+        $raw = @file_get_contents($cf);
+        if ($raw === false || $raw === '' || !preg_match('/ioq3ded|ioUrT|Quake3-UrT|urbanterror|ioquake3/i', $raw)) { continue; }
+        $a = explode("\0", rtrim($raw, "\0"));
+        $o = array();
+        for ($i = 0; $i < count($a) - 2; $i++) {
+            if (strtolower($a[$i]) === '+set' && in_array(strtolower($a[$i + 1]), array('fs_homepath', 'fs_basepath', 'fs_game'), true)) { $o[strtolower($a[$i + 1])] = $a[$i + 2]; }
+        }
+        $game = preg_replace('/[^A-Za-z0-9_\-]/', '', $o['fs_game'] ?? '') ?: 'q3ut4';
+        $why = 'a game server is running here';
+        foreach (array('fs_homepath', 'fs_basepath') as $k) { if (!empty($o[$k])) { $put($o[$k] . '/' . $game, $why); } }
+        $dir = dirname($cf);
+        if (function_exists('posix_getpwuid') && ($uid = @fileowner($dir)) !== false && ($pw = @posix_getpwuid($uid)) && !empty($pw['dir'])) {
+            $put($pw['dir'] . '/.q3a/' . $game, $why);
+        }
     }
+    // 2. the usual places
+    $globs = array('/home/*/.q3a/q3ut4', '/home/*/.config/UrbanTerror/q3ut4', '/home/*/UrbanTerror*/q3ut4', '/home/*/*/q3ut4', '/home/*/*/*/q3ut4',
+        '/opt/*/q3ut4', '/opt/*/*/q3ut4', '/srv/*/q3ut4', '/srv/*/*/q3ut4', '/usr/lib/urbanterror/q3ut4', '/usr/share/urbanterror/q3ut4',
+        '/usr/local/games/*/q3ut4', '/var/lib/*/q3ut4', '/var/games/*/q3ut4', '/root/.q3a/q3ut4');
+    if (DIRECTORY_SEPARATOR === '\\') { $globs = array('C:/UrbanTerror*/q3ut4', 'C:/Games/*/q3ut4', 'C:/*/q3ut4', 'D:/*/q3ut4', 'C:/Program Files*/UrbanTerror*/q3ut4'); }
+    foreach ($globs as $g) { foreach ((array) @glob($g) as $d) { $put($d, 'found in a usual place'); } }
+
     $out = array();
-    foreach (array_unique($c) as $d) {
-        if (@is_dir($d) && @is_readable($d) && count((array) @glob($d . '/*.[pP][kK]3')) > 0) { $out[] = $d; }
+    foreach ($cand as $d => $why) {
+        $key = (string) (@realpath($d) ?: $d);
+        if (isset($known[$key]) || !@is_dir($d) || !@is_readable($d)) { continue; }
+        $n = count((array) @glob($d . '/*.[pP][kK]3'));
+        if ($n > 0) { $out[] = array('path' => $d, 'why' => $why, 'pk3' => $n); $known[$key] = true; }
     }
-    return array_slice($out, 0, 5);
+    return array_slice($out, 0, 12);
 }
 
 /** Every .pk3 in the folders (not recursive; Quake 3 keeps them flat) */
@@ -956,7 +1072,8 @@ function mapReadmeModes($text) {
  * Game types come from scripts/*.arena (inside the .pk3 files, and loose in <folder>/scripts), and failing that from
  * a readme line inside a map's .pk3. A map with neither is still listed, with no game types.
  */
-function mapPk3Catalog(array $dirs) {
+function mapPk3Catalog(array $dirs, &$perDir = null) {
+    $perDir = array();
     $cacheFile = rtrim(ECH_ROOT, '/\\') . DIRECTORY_SEPARATOR . 'lib' . DIRECTORY_SEPARATOR . 'map-index.json';
     $cache = is_file($cacheFile) ? json_decode((string) @file_get_contents($cacheFile), true) : array();
     if (!is_array($cache)) { $cache = array(); }
@@ -997,6 +1114,7 @@ function mapPk3Catalog(array $dirs) {
         foreach ($e['a'] as $k => $a) { $arena[$k] = $a; } // later files override earlier ones, as the game does
         foreach ($e['n'] as $nm) {
             $k = strtolower($nm);
+            $perDir[dirname($f)][$k] = $f; // which folder has which map
             if (!isset($cat[$k])) { $cat[$k] = array('name' => $nm, 'file' => $f, 'modes' => array(), 'src' => '', 'long' => '', 'r' => $e['r']); }
         }
     }
@@ -1037,21 +1155,50 @@ function mapMissingFiles(array $names, array $dirs) {
     return $out;
 }
 
+/** For each folder: the map names (of $names) that are not in its .pk3 files. [path => [names]] */
+function mapMissingByFolder(array $names, array $dirs) {
+    $per = array();
+    mapPk3Catalog($dirs, $per);
+    $out = array();
+    foreach ($dirs as $d) {
+        $have = $per[$d] ?? array();
+        $out[$d] = array();
+        foreach ($names as $n) { if (!isset($have[strtolower($n)])) { $out[$d][] = $n; } }
+    }
+    return $out;
+}
+
 /**
- * Download one map from the configured sources into the game files folder.
- * Returns [ok, message, file?, tried => [[host, result]...]]
+ * Download one map from the configured sources and save it into every game folder that does not have it yet
+ * (or only into the folders in $only). It is fetched once and copied. A folder the web server cannot write to,
+ * or that already has a file of that name, is skipped with a reason.
+ * Returns [ok, error, file, dir (first folder), dirs (all folders saved), failed => [[folder, why]...], tried => [[host, result]...]]
  */
-function mapDownload($name, array $dirs) {
-    $res = array('ok' => false, 'error' => '', 'tried' => array());
+function mapDownload($name, array $dirs, $only = null) {
+    $res = array('ok' => false, 'error' => '', 'tried' => array(), 'dirs' => array(), 'failed' => array());
     $slug = strtolower((string) $name);
     if (!preg_match('/^[a-z0-9_\-]{1,50}$/', $slug)) { $res['error'] = 'This map name cannot be downloaded (only letters, numbers, _ and - are allowed).'; return $res; }
     $sources = mapDlSources();
     if (!$sources) { $res['error'] = 'No download site is set up. Add one under Settings > Maps & World Map > Map downloads.'; return $res; }
-    $dir = mapDlTargetDir($dirs);
-    if ($dir === '') { $res['error'] = 'The web server is not allowed to write to the game files folder' . ($dirs ? ' (' . $dirs[0] . ')' : '') . '. Give ' . mapcycleWebUser() . ' write access to it.'; return $res; }
-    $final = $dir . DIRECTORY_SEPARATOR . $slug . '.pk3';
-    if (file_exists($final)) { $res['error'] = basename($final) . ' is already in the game files folder, but it does not contain the map. Check or remove that file first.'; return $res; }
     if (!class_exists('ZipArchive')) { $res['error'] = 'The PHP zip extension is not installed (install php-zip), so the download cannot be checked.'; return $res; }
+    if (!$dirs) { $res['error'] = 'No game folder is set. Add one under Settings > Maps & World Map.'; return $res; }
+
+    // which folders get the map
+    $per = array();
+    mapPk3Catalog($dirs, $per);
+    $targets = array();
+    foreach ($dirs as $d) {
+        if (is_array($only) && !in_array($d, $only, true)) { continue; }
+        if (isset($per[$d][$slug])) { continue; } // that folder has it
+        if (!@is_writable($d)) { $res['failed'][] = array($d, 'the web server (' . mapcycleWebUser() . ') may not write there'); continue; }
+        if (file_exists($d . DIRECTORY_SEPARATOR . $slug . '.pk3')) { $res['failed'][] = array($d, $slug . '.pk3 is already there but does not contain the map - check or remove that file'); continue; }
+        $targets[] = $d;
+    }
+    if (!$targets) {
+        $res['error'] = $res['failed'] ? $slug . ' could not be saved: ' . implode('; ', array_map(function ($f) { return $f[0] . ' - ' . $f[1]; }, $res['failed'])) . '.'
+            : $slug . ' is already in ' . (is_array($only) && count($only) !== count($dirs) ? 'the chosen folders.' : 'every game folder.');
+        return $res;
+    }
 
     $max = mapDlMaxBytes();
     foreach ($sources as $src) {
@@ -1070,15 +1217,21 @@ function mapDownload($name, array $dirs) {
             }
         }
         if ($ok) {
-            $moved = @rename($tmp, $final);
-            if (!$moved) { $moved = @copy($tmp, $final); @unlink($tmp); }
-            if (!$moved) { @unlink($tmp); $res['tried'][] = array($host, 'Could not save into ' . $dir . '.'); $res['error'] = 'Could not save the file into ' . $dir . '. Check the permissions of that folder.'; return $res; }
-            @chmod($final, 0644);
+            $first = '';
+            foreach ($targets as $d) {
+                $final = $d . DIRECTORY_SEPARATOR . $slug . '.pk3';
+                if (!@copy($tmp, $final)) { $res['failed'][] = array($d, 'the file could not be saved - check the permissions of that folder'); continue; }
+                @chmod($final, 0644);
+                $res['dirs'][] = $d;
+                if ($first === '') { $first = $final; }
+            }
+            @unlink($tmp);
             mapPk3IndexForget();
-            $res['tried'][] = array($host, 'ok');
-            $res['ok'] = true; $res['file'] = basename($final); $res['dir'] = $dir; $res['size'] = $size; $res['host'] = $host;
+            $res['tried'][] = array($host, $res['dirs'] ? 'ok' : 'could not save');
+            if (!$res['dirs']) { $res['error'] = 'Could not save ' . $slug . ' into any folder: ' . implode('; ', array_map(function ($f) { return $f[0] . ' - ' . $f[1]; }, $res['failed'])) . '.'; return $res; }
+            $res['ok'] = true; $res['file'] = basename($first); $res['dir'] = $res['dirs'][0]; $res['size'] = $size; $res['host'] = $host;
             // use the picture inside it for the map tile, if the map has none
-            $res['saved'] = mapPk3Extract($final, array(mapSlug($name) => $name), false)['saved'];
+            $res['saved'] = mapPk3Extract($first, array(mapSlug($name) => $name), false)['saved'];
             return $res;
         }
         @unlink($tmp);

@@ -23,19 +23,19 @@ require 'inc/header.php';
         <div class="col justify-center">
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="name">Site Name</label>
-                <div class="col-sm-8"><input class="form-control" type="text" name="name" id="name" value="<?php echo $settings['name']; ?>"></div>
+                <div class="col-sm-8"><input class="form-control" type="text" name="name" id="name" value="<?php echo echClean($settings['name']); ?>"></div>
             </div>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="email">Echelon Admin Email</label>
-                <div class="col-sm-8"><input class="form-control" type="text" name="email" value="<?php echo $settings['email']; ?>"></div>
+                <div class="col-sm-8"><input class="form-control" type="text" name="email" value="<?php echo echClean($settings['email']); ?>"></div>
             </div>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="admin_name">Name of Site Admin</label>
-                <div class="col-sm-8"><input class="form-control" type="text" name="admin_name" value="<?php echo $settings['admin_name']; ?>"></div>
+                <div class="col-sm-8"><input class="form-control" type="text" name="admin_name" value="<?php echo echClean($settings['admin_name']); ?>"></div>
             </div>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="limit_rows">Max. rows in tables</label>
-                <div class="col-sm-8"><input class="form-control int" type="text" name="limit_rows" value="<?php echo $settings['limit_rows']; ?>"></div>
+                <div class="col-sm-8"><input class="form-control int" type="text" name="limit_rows" value="<?php echo echClean($settings['limit_rows']); ?>"></div>
             </div>            
         </div>
         
@@ -50,11 +50,11 @@ require 'inc/header.php';
             </div>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="email_header">Text to start all emails:</label>
-                <div class="col-sm-8"><textarea class="form-control" rows="4" name="email_header"><?php echo $settings['email_header']; ?></textarea></div>
+                <div class="col-sm-8"><textarea class="form-control" rows="4" name="email_header"><?php echo echClean($settings['email_header']); ?></textarea></div>
             </div>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="email_footer">Text to end all emails:</label>
-                <div class="col-sm-8"><textarea class="form-control" rows="4" name="email_footer"><?php echo $settings['email_footer']; ?></textarea></div>
+                <div class="col-sm-8"><textarea class="form-control" rows="4" name="email_footer"><?php echo echClean($settings['email_footer']); ?></textarea></div>
             </div>
             <small>There are some variables that can be used in the email templates, <strong>%name%</strong> is replaced with the users name, and <strong>%ech_name%</strong> is replaced with the name of the website (eg. your clan name).</small>	
         </div>        
@@ -63,13 +63,13 @@ require 'inc/header.php';
         <div class="col justify-center">
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="time_format">PHP Time Format</label>
-                <div class="col-sm-8"><input class="form-control" type="text" name="time_format" value="<?php echo $settings['time_format']; ?>">
+                <div class="col-sm-8"><input class="form-control" type="text" name="time_format" value="<?php echo echClean($settings['time_format']); ?>">
                     <small>Time format field is the PHP <a class="external" href="http://php.net/manual/en/function.date.php" target="_blank" title="PHP time format setup">time format</a>.</small>
                 </div>
             </div>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="time_zone">PHP Time Zone</label>
-                <div class="col-sm-8"><input class="form-control" type="text" name="time_zone" value="<?php echo $settings['time_zone']; ?>">
+                <div class="col-sm-8"><input class="form-control" type="text" name="time_zone" value="<?php echo echClean($settings['time_zone']); ?>">
                     <small class="tip">Timezone field uses PHP <a class="external" href="http://php.net/manual/en/timezones.php" target="_blank" title="PHP time zone lisiting">time zones</a>.</small>
                 </div>
             </div>
@@ -80,14 +80,14 @@ require 'inc/header.php';
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="min_pw_len">Minimum password length for users</label>
                 <div class="col-sm-8">
-                    <input type="text" name="min_pw_len" value="<?php echo $settings['min_pw_len']; ?>" class="form-control int">
+                    <input type="text" name="min_pw_len" value="<?php echo echClean($settings['min_pw_len']); ?>" class="form-control int">
                     <small>Minimum length for Echelon user passwords</small>
                 </div>
             </div>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="user_key_expire">Days a reg. key is active</label>
                 <div class="col-sm-8">
-                    <input type="text" name="user_key_expire" value="<?php echo $settings['user_key_expire']; ?>" class="form-control int">
+                    <input type="text" name="user_key_expire" value="<?php echo echClean($settings['user_key_expire']); ?>" class="form-control int">
                     <small>Number of days a registration key will remain valid after the time it was created</small>
                 </div>
             </div>
@@ -128,7 +128,7 @@ require 'inc/header.php';
                                 $b3_groups = $db->getB3Groups();
                                 foreach($b3_groups as $group) :
                                     $gid = $group['id'];
-                                    $gname = $group['name'];
+                                    $gname = tableClean($group['name']);
                                     if($settings['pw_req_level_group'] == $gid) {
                                         echo '<option value="'.$gid.'" selected="selected">'.$gname.'</option>';
                                     }

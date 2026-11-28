@@ -2,14 +2,17 @@
 
 Web administration and investigation tool for [Big Brother Bot (B3)](http://bigbrotherbot.net) game servers: players, bans, penalties, reports, admin tools and maps in one place. A rebuild of Echelon 2 for **PHP 8.1+** with a cleaner interface, light, dark and system themes, a tile-board **Map Config**, and a world map of where your players connect from.
 
-**Echelon 3** — the PHP 8.1+ upgrade, new interface, Map Config, map downloads, mapcycle editing, installer and user guide — was built by **Aciddrop** ([@Aciddrop](https://github.com/aciddrop75)). It is a fork of [dkman123/Echelon-2](https://github.com/dkman123/Echelon-2), which is itself a fork of [miltann/Echelon-2](https://github.com/miltann/Echelon-2).
+**Echelon 3** — the PHP 8.1+ upgrade, new interface, Map Config, map downloads, mapcycle editing, installer and user guide — was built by **Aciddrop** ([@Aciddrop75](https://github.com/Aciddrop75)). It is a fork of [dkman123/Echelon-2](https://github.com/dkman123/Echelon-2), which is itself a fork of [miltann/Echelon-2](https://github.com/miltann/Echelon-2).
 
 ![Echelon 3 dashboard](docs/images/dashboard.png)
 
 ## What is new
 
 * Runs on **PHP 8.1 and newer** (tested on 8.3). Safer forms (CSRF protection) and modern database code.
-* New look with **light, dark and system** themes, and the original Echelon logo.
+* New look with **light, dark and system** modes, and the original Echelon logo.
+* **Themes**: eight ready-made themes, a colour editor, and drop-in theme folders (see `echelon/themes/README.md`).
+* **Your own logo**: upload it under Appearance and it shows in the menu and on the sign-in page.
+* A full **code review**: output escaping (XSS), SQL, CSRF and password-handling fixes, listed in CHANGES.md.
 * **Map Config** board with map pictures, game types read from `.arena` files, every map in your game files listed, and a gear calculator.
 * **Mapcycle editing** straight to the real mapcycle files through links inside Echelon, with **custom game types** that get a mapcycle file of their own.
 * **Download missing maps** from sites you choose.
@@ -27,7 +30,7 @@ See [CHANGES.md](CHANGES.md) for the full list.
 **Linux** (Debian, Ubuntu, RHEL family; Apache or nginx):
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/echelon-3.git
+git clone https://github.com/Aciddrop75/echelon-3.git
 cd echelon-3/installer
 sudo ./install.sh --check   # only looks, changes nothing
 sudo ./install.sh           # asks only what it cannot find out itself
@@ -61,7 +64,7 @@ Upgrading is safe to try: your old files and database are saved first, and going
 
 ## Credits and licence
 
-**Echelon 3 (2026): upgrades and rebuild by YOUR-NAME** ([@YOUR-USERNAME](https://github.com/YOUR-USERNAME)): PHP 8.1+ port, new interface and themes, Map Config board, map downloads, mapcycle editing, Linux installer with backup and revert, Windows guide, and the illustrated user guide.
+**Echelon 3 (2026): upgrades and rebuild by Aciddrop** ([@Aciddrop75](https://github.com/Aciddrop75)): PHP 8.1+ port, new interface and themes, Map Config board, map downloads, mapcycle editing, Linux installer with backup and revert, Windows guide, and the illustrated user guide.
 
 **Earlier work:** Echelon is based on the work of WatchMiltan, Eire32 and the Big Brother Bot developers; Echelon 2 by [miltann](https://github.com/miltann/Echelon-2), [dkman123](https://github.com/dkman123/Echelon-2) and contributors. Their commit history is kept in this repository.
 

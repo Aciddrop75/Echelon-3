@@ -123,7 +123,7 @@ class member {
         }
         else {
             #echo '<a href="'.PATH.'me.php" title="Go to your own account settings">'. $this->name .'</a>';
-            echo htmlspecialchars((string) $this->name, ENT_QUOTES);
+            echo echClean($this->name);
         }
 
         return;

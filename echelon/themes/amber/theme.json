@@ -1,0 +1,22 @@
+{
+  "name": "Amber",
+  "author": "Echelon",
+  "version": "1.0",
+  "description": "Warm amber and brown, easy on the eyes.",
+  "light": {
+    "accent": "#b45309",
+    "bg": "#faf6ee",
+    "card": "#ffffff",
+    "text": "#2b2112",
+    "sidebar": "#2b1d0e"
+  },
+  "dark": {
+    "accent": "#fbbf24",
+    "bg": "#130f08",
+    "card": "#1c160d",
+    "text": "#f1e9da",
+    "sidebar": "#0e0a05"
+  },
+  "radius": 8,
+  "font": "humanist"
+}

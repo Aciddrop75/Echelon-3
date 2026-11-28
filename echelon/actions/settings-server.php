@@ -74,10 +74,10 @@ $pb = cleanvar(filter_input(INPUT_POST, 'pb'));
 $rcon_ip = cleanvar(filter_input(INPUT_POST, 'rcon-ip'));
 $rcon_port = cleanvar(filter_input(INPUT_POST, 'rcon-port'));
 $rcon_pw_cng = cleanvar(filter_input(INPUT_POST, 'cng-pw'));
-$rcon_pw = cleanvar(filter_input(INPUT_POST, 'rcon-pass'));
+$rcon_pw = cleanSecret(filter_input(INPUT_POST, 'rcon-pass')); // stored exactly as typed (cleanvar would corrupt & < > ' ")
 $server_id = cleanvar(filter_input(INPUT_POST, 'server'));
-$mapcyclefile = cleanvar(filter_input(INPUT_POST, 'mapcyclefile'));
-$mapcycleurl = cleanvar(filter_input(INPUT_POST, 'mapcycleurl'));
+$mapcyclefile = cleanPlain(filter_input(INPUT_POST, 'mapcyclefile'));
+$mapcycleurl = cleanPlain(filter_input(INPUT_POST, 'mapcycleurl'));
 
 if($is_add) {
     $game_id = cleanvar(filter_input(INPUT_POST, 'game-id'));
@@ -118,6 +118,14 @@ if( (!filter_var($ip, FILTER_VALIDATE_IP))) {
     sendBack('That server IP Address is not valid.');
 }
 	
+// the mapcycle URL is optional, but if given it must be a web address
+if($mapcycleurl !== '' && !preg_match('#^https?://[^\s]+$#i', $mapcycleurl)) {
+    sendBack('The mapcycle URL must start with http:// or https://');
+}
+if(strlen($mapcyclefile) > 255 || strlen($mapcycleurl) > 255) {
+    sendBack('The mapcycle file and URL can be 255 characters at most.');
+}
+
 // Check Port is a number between 4-5 digits
 if( (!is_numeric($rcon_port)) || (!preg_match('/^[0-9]{4,5}$/', $rcon_port)) ) {
     sendBack('Rcon Port must be a number between 4-5 digits');

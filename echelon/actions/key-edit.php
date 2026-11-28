@@ -22,6 +22,8 @@ if(filter_input(INPUT_POST, 't') == 'del') : // if this is a deletion request
 
 elseif(filter_input(INPUT_POST, 'comment')) : // if this is an edit comment request
 
+    csrfCheck(true); // ajax request, answers with JSON on a bad token
+
     $key = cleanvar(filter_input(INPUT_POST, 'key'));
     $comment = cleanvar(filter_input(INPUT_POST, 'comment'));
 

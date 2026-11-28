@@ -97,10 +97,13 @@ else
     confirm "The web server may still use a newer PHP. Continue anyway?" n || die "Install PHP 8.1+ and try again."
 fi
 MODS="$(php -m 2>/dev/null | tr 'A-Z' 'a-z')"
-for m in mysqli gd zip fileinfo mbstring; do
+for m in mysqli gd zip fileinfo mbstring openssl; do
     if grep -qx "$m" <<< "$MODS"; then ok "PHP extension $m"; else warn "PHP extension '$m' is not loaded in the command-line PHP. Make sure the web server's PHP has it (apt install php-$m)."; fi
 done
 if grep -qx curl <<< "$MODS" || [ "$(php -r 'echo ini_get("allow_url_fopen");')" = 1 ]; then ok "Downloads possible (curl or allow_url_fopen) - needed for the optional GeoLite2 setup"; else warn "Neither curl nor allow_url_fopen is available: the GeoLite2 download in Settings will not work."; fi
+
+# e-mail: Echelon sends through an SMTP server (inc/config.php) or, when none is set, through the server's mail program
+if command -v sendmail >/dev/null 2>&1 || [ -x /usr/sbin/sendmail ]; then ok "A mail program (sendmail/Postfix) is installed - PHP mail() can work"; else warn "No sendmail/Postfix on this server. E-mail will only work after you fill in the SMTP block in inc/config.php (see INSTALL-LINUX.md, 'E-mail')."; fi
 
 if [ "$(id -u)" -eq 0 ]; then ok "Running as root"; else warn "Not running as root: file owners cannot be changed. Use sudo if Echelon's files belong to the web server."; fi
 
@@ -197,7 +200,7 @@ say "  Database:        $DB_NAME"
 if [ "$MODE" = upgrade ]; then
     BK="$BACKUP_ROOT/echelon-backup-$TS-from-${OLD_VER:-unknown}"
     say "  Backup folder:   $BK   (files.tar.gz + database dump + revert.sh)"
-    say "  Kept as they are: inc/config.php, images/maps/*, mapcycle/* (your mapcycle links), lib/*.mmdb, lib/GeoIP.dat, lib/log.txt, extra lib/plugins folders"
+    say "  Kept as they are: inc/config.php, images/maps/*, images/custom/* (your uploaded logo), mapcycle/* (your mapcycle links), lib/*.mmdb, lib/GeoIP.dat, lib/log.txt, extra lib/plugins folders, theme folders you added under themes/ (and your Appearance settings, which live in the database)"
     say "  Replaced:        every other program file; the old web installer folder is not installed"
 fi
 if [ "$CHECK_ONLY" = 1 ]; then
@@ -269,6 +272,13 @@ if [ "$MODE" = upgrade ]; then
         find "$TARGET/images/maps" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec cp -p {} "$STAGE/images/maps/" \;
         ok "Kept $(find "$STAGE/images/maps" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' | wc -l) map picture(s)"
     fi
+    if [ -d "$TARGET/images/custom" ]; then
+        # your uploaded logo (Appearance > Your logo)
+        mkdir -p "$STAGE/images/custom"
+        find "$TARGET/images/custom" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec cp -p {} "$STAGE/images/custom/" \;
+        n="$(find "$STAGE/images/custom" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' | wc -l)"
+        if [ "$n" -gt 0 ]; then ok "Kept your uploaded logo"; fi
+    fi
     if [ -d "$TARGET/mapcycle" ]; then
         # the links to your real mapcycle files (cp -a keeps them as links) and the saved previous texts
         find "$TARGET/mapcycle" -mindepth 1 -maxdepth 1 \( -type l -o -type f \) ! -name '.htaccess' ! -name 'README.txt' -exec cp -a {} "$STAGE/mapcycle/" \;
@@ -281,6 +291,14 @@ if [ "$MODE" = upgrade ]; then
         for d in "$TARGET"/lib/plugins/*/; do
             [ -d "$d" ] || continue
             [ -d "$STAGE/lib/plugins/$(basename "$d")" ] || { cp -a "$d" "$STAGE/lib/plugins/"; ok "Kept your extra plugin folder $(basename "$d")"; }
+        done
+    fi
+    if [ -d "$TARGET/themes" ]; then
+        # themes you added yourself (a folder that is not one of the themes shipped with this version)
+        mkdir -p "$STAGE/themes"
+        for d in "$TARGET"/themes/*/; do
+            [ -d "$d" ] || continue
+            [ -d "$STAGE/themes/$(basename "$d")" ] || { cp -a "$d" "$STAGE/themes/"; ok "Kept your theme folder $(basename "$d")"; }
         done
     fi
     rm -rf -- "$STAGE/install"   # the web installer must not stay on a working site
@@ -309,10 +327,11 @@ id -g "$GRP" >/dev/null 2>&1 || getent group "$GRP" >/dev/null 2>&1 || { warn "G
 find "$STAGE" -type d -exec chmod 755 {} +
 find "$STAGE" -type f -exec chmod 644 {} +
 chmod 640 "$STAGE/inc/config.php" 2>/dev/null || true
-mkdir -p "$STAGE/mapcycle"
-chmod 775 "$STAGE/lib" "$STAGE/images/maps" "$STAGE/mapcycle"
+mkdir -p "$STAGE/mapcycle" "$STAGE/images/custom"
+chmod 775 "$STAGE/lib" "$STAGE/images/maps" "$STAGE/images/custom" "$STAGE/mapcycle"
 find "$STAGE/lib" -maxdepth 1 -type f \( -name 'log.txt' -o -name '*.mmdb' \) -exec chmod 664 {} +
 find "$STAGE/images/maps" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec chmod 664 {} +
+find "$STAGE/images/custom" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec chmod 664 {} +
 find "$STAGE/mapcycle" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec chmod 664 {} +
 [ -f "$STAGE/lib/log.txt" ] || { : > "$STAGE/lib/log.txt"; chmod 664 "$STAGE/lib/log.txt"; }
 if [ "$MODE" = fresh ]; then
@@ -325,7 +344,7 @@ if [ "$(id -u)" -eq 0 ]; then
 else
     chgrp -R "$GRP" "$STAGE" 2>/dev/null || warn "Could not change the group to '$GRP'; run with sudo if the website cannot read/write its files."
 fi
-ok "Permissions set (group '$GRP' can write lib/, images/maps/ and mapcycle/)"
+ok "Permissions set (group '$GRP' can write lib/, images/maps/, images/custom/ and mapcycle/)"
 
 # ---- 7. Switch -------------------------------------------------------------------------------
 step "Installing"
@@ -371,7 +390,7 @@ if [ "$(id -u)" -eq 0 ] && command -v runuser >/dev/null 2>&1; then
     WUSER="$(detect_web_user)"
     if id "$WUSER" >/dev/null 2>&1; then
         chk "Web server user '$WUSER' can read the config" "$(runuser -u "$WUSER" -- test -r "$TARGET/inc/config.php" 2>/dev/null && echo 1 || echo 0)"
-        chk "Web server user '$WUSER' can write lib/, images/maps/ and mapcycle/" "$( (runuser -u "$WUSER" -- test -w "$TARGET/lib" && runuser -u "$WUSER" -- test -w "$TARGET/images/maps" && runuser -u "$WUSER" -- test -w "$TARGET/mapcycle") 2>/dev/null && echo 1 || echo 0)"
+        chk "Web server user '$WUSER' can write lib/, images/maps/, images/custom/ and mapcycle/" "$( (runuser -u "$WUSER" -- test -w "$TARGET/lib" && runuser -u "$WUSER" -- test -w "$TARGET/images/maps" && runuser -u "$WUSER" -- test -w "$TARGET/images/custom" && runuser -u "$WUSER" -- test -w "$TARGET/mapcycle") 2>/dev/null && echo 1 || echo 0)"
     fi
 fi
 if [ -n "$URL" ] && command -v curl >/dev/null 2>&1; then

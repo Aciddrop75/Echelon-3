@@ -24,7 +24,7 @@
         document.dispatchEvent(new CustomEvent('ech:theme', { detail: { mode: mode, theme: t } }));
     }
     function paint(mode) {
-        var btns = document.querySelectorAll('.theme-switch [data-theme-set]');
+        var btns = document.querySelectorAll('[data-theme-set]');
         for (var i = 0; i < btns.length; i++) {
             btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-theme-set') === mode ? 'true' : 'false');
         }

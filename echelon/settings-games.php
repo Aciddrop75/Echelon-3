@@ -124,7 +124,7 @@ if($is_add) : ?>
             $warning_game = '&amp;w=game';
         }
 
-        echo '<a href="'.PATH . $this_cur_page .'?game='. $games_list[$idx]['id'] . $warning_game .'" title="Switch to this game" class="'. $selected .'">'. $games_list[$idx]['name_short'] .'</a>';
+        echo '<a href="'.PATH . $this_cur_page .'?game='. $games_list[$idx]['id'] . $warning_game .'" title="Switch to this game" class="'. $selected .'">'. echClean($games_list[$idx]['name_short']) .'</a>';
 
         if($count != $idx) {
             echo ' - ';
@@ -138,7 +138,7 @@ if($is_add) : ?>
 
 <div class="container my-2">
 <div class="card card-signin my-2">
-<h5 class="card-header">Game Settings for <?php echo $game_name; ?>
+<h5 class="card-header">Game Settings for <?php echo echClean($game_name); ?>
 <small><a href="settings-games.php?t=add" class="float-right" title="Add a Game (DB) to Echelon">Add Game &raquo;</a></small>
 </h5>
 
@@ -151,11 +151,11 @@ if($is_add) : ?>
     <div class="col justify-center">
         <div class="form-group row">
             <label class="col-sm-4 col-form-label" for="name">Full Name</label>
-            <div class="col-sm-8"><input class="form-control" type="text" name="name" id="name" value="<?php echo $game_name; ?>"></div>
+            <div class="col-sm-8"><input class="form-control" type="text" name="name" id="name" value="<?php echo echClean($game_name); ?>"></div>
         </div>
         <div class="form-group row">
             <label class="col-sm-4 col-form-label" for="name-short">Short Name</label>
-            <div class="col-sm-8"><input class="form-control" type="text" name="name-short" id="name-short" value="<?php echo $game_name_short; ?>"></div>
+            <div class="col-sm-8"><input class="form-control" type="text" name="name-short" id="name-short" value="<?php echo echClean($game_name_short); ?>"></div>
         </div>
     </div>
 
@@ -163,15 +163,15 @@ if($is_add) : ?>
     <div class="col justify-center">
         <div class="form-group row">                
             <label class="col-sm-4 col-form-label" for="db-host">Hostname</label>
-            <div class="col-sm-8"><input type="text" class="form-control" name="db-host" id="db-host" value="<?php echo $game_db_host; ?>"></div>
+            <div class="col-sm-8"><input type="text" class="form-control" name="db-host" id="db-host" value="<?php echo echClean($game_db_host); ?>"></div>
         </div>
         <div class="form-group row">
             <label for="db-user" class="col-sm-4 col-form-label">User</label>
-            <div class="col-sm-8"><input class="form-control" type="text" name="db-user" id="db-user"value="<?php echo $game_db_user; ?>"></div>
+            <div class="col-sm-8"><input class="form-control" type="text" name="db-user" id="db-user" value="<?php echo echClean($game_db_user); ?>"></div>
         </div>        
         <div class="form-group row">
             <label for="db-name" class="col-sm-4 col-form-label">Database Name</label>
-            <div class="col-sm-8"><input class="form-control" type="text" name="db-name" id="db-name" value="<?php echo $game_db_name; ?>"></div>
+            <div class="col-sm-8"><input class="form-control" type="text" name="db-name" id="db-name" value="<?php echo echClean($game_db_name); ?>"></div>
         </div>        
             <div class="form-group row">
             <label class="col-sm-4" for="cng-pw">Change Database Password?</label>
@@ -186,7 +186,7 @@ if($is_add) : ?>
 
         <div class="form-group row" id="change-pw-box">                
             <label class="col-sm-4 col-form-label" for="db-pw">DB Password</label>
-            <div class="col-sm-8"><input class="form-control" type="password" name="db-pw" id="db-pw" value="<?php echo $game_db_pw; ?>"></div>
+            <div class="col-sm-8"><input class="form-control" type="password" name="db-pw" id="db-pw" value="" autocomplete="new-password"></div>
         </div>
     </div>
 

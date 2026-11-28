@@ -33,11 +33,12 @@ $rand_text = str_shuffle($text); // shuffle the string to make more random
 $user_key = genHash($rand_text); // hash the random string to get the user hash
 
 ## email user about the key ##
+$reg_link = echUrl('register.php?key=' . rawurlencode($user_key) . '&amp;email=' . rawurlencode($email));
 $body = '<html><body>';
 $body .= '<h2>Echelon User Key</h2>';
 $body .= $config['cosmos']['email_header'];
 $body .= 'This is the key you will need to use to register on Echelon. 
-    <a href="http://' . ($_SERVER['SERVER_NAME'] ?? null) . PATH . 'register.php?key=' . $user_key . '&amp;email=' . $email . '">Register here</a>.<br />';
+    <a href="' . $reg_link . '">Register here</a>.<br />';
 $body .= 'Registration Key: ' . $user_key . '<br />';
 $body .= $config['cosmos']['email_footer'];
 $body .= '</body></html>';
@@ -47,31 +48,9 @@ $body = preg_replace('#%ech_name%#', $config['cosmos']['name'], $body);
 // replace %name%
 $body = preg_replace('#%name%#', 'new user', $body);
 
-$headers =  'MIME-Version: 1.0' . "\r\n"; 
-$headers = "From: echelon@".($_SERVER['HTTP_HOST'] ?? null)."\r\n";
-$headers .= "Reply-To: ". EMAIL ."\r\n";
-$headers .= 'Content-type: text/html; charset=iso-8859-1' . "\r\n"; 
-$subject = "Echelon User Registration";
-
-
-// send email
-$mgr = new messenger(); 
-$mgr->to($email);
-$mgr->replyto($email_config['board_email']);
-$mgr->from($email_config['board_email']);
-$mgr->subject($subject);
-$mgr->msg($body);
-//$mgr->extra_headers($headers);
-$mgr->anti_abuse_headers();
-//echlog("debug", "User-Add email_config " .print_r($email_config));
-//var_dump($email_config);
-$mgr->setconfigvalues($email_config);
-//$mgr->set_mail_priority();
-try {
-//echlog("debug", "User-Add email " . $email . ', ' . $email_config['board_email'] . ', ' . $subject . ', ' . $body);
-    $mgr->send();
-} catch(Exception $e) {
-    sendBack('Caught Exception: ', $e->getMessage(), ".");
+// send email (a failure does not lose the key - the link is shown so the admin can pass it on)
+$mail_ok = echSendMail($email, 'Echelon User Registration', $body, $mail_err);
+if (!$mail_ok) {
 }
 
 //echlog("debug", "User-Add " . $user_key . ', ' . $email . ', ' . $comment . ', ' . $group . ', ' . $mem->id);
@@ -82,5 +61,8 @@ if(!$add_user) {
 }
 
 // all good send back good message
-#sendGood('Key Setup and Email has been sent to user');
-sendGood('Send this link to user: "http://' . ($_SERVER['SERVER_NAME'] ?? null) . PATH . 'register.php?key=' . $user_key . '&amp;email=' . $email . '"');
+$plain_link = echUrl('register.php?key=' . rawurlencode($user_key) . '&email=' . rawurlencode($email));
+if ($mail_ok) {
+    sendGood('The key was created and the registration email was sent to ' . htmlspecialchars($email, ENT_QUOTES) . '. Link: ' . htmlspecialchars($plain_link, ENT_QUOTES));
+}
+sendGood('The key was created, but the email could not be sent (' . htmlspecialchars((string) $mail_err, ENT_QUOTES) . '). Send this link to the user yourself: ' . htmlspecialchars($plain_link, ENT_QUOTES));

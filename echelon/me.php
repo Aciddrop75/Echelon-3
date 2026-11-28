@@ -12,6 +12,7 @@ require 'inc/header.php';
 <div class="container my-2">
 
     <form action="actions/edit-me.php" method="post" id="edit-me">
+    <input type="hidden" name="csrf" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES); ?>">
 
     <div class="card">
         <h5 class="card-header">Manage your account</h5>
@@ -21,15 +22,15 @@ require 'inc/header.php';
             <div class="col justify-center">
                 <div class="form-group row">
                     <label class="col-sm-4 col-form-label">Username</label>
-                    <div class="col-sm-8"><input class="form-control" type="text" name="uname" value="<?php echo $_SESSION['username']; ?>" disabled="disabled" /></div>
+                    <div class="col-sm-8"><input class="form-control" type="text" name="uname" value="<?php echo echClean($_SESSION['username'] ?? ''); ?>" disabled="disabled" /></div>
                 </div>
                 <div class="form-group row">
                     <label class="col-sm-4 col-form-label" for="display">Display Name</label>
-                    <div class="col-sm-8"><input class="form-control" type="text" name="name" value="<?php echo $mem->name; ?>" id="display"/></div>
+                    <div class="col-sm-8"><input class="form-control" type="text" name="name" value="<?php echo echClean($mem->name); ?>" id="display"/></div>
                 </div>
                 <div class="form-group row">
                     <label class="col-sm-4 col-form-label" for="email">Email</label>
-                    <div class="col-sm-8"><input class="form-control" type="text" name="email" value="<?php echo $mem->email; ?>" id="email"/></div>
+                    <div class="col-sm-8"><input class="form-control" type="text" name="email" value="<?php echo echClean($mem->email); ?>" id="email"/></div>
                 </div>
             </div>
 
@@ -86,6 +87,9 @@ require 'inc/header.php';
                     <label class="col-sm-4 col-form-label" for="emailtest">email test</label>
                     <button id="emailtest-button" class="btn btn-primary float-right my-2" value="Emailtest" type="submit">Email Test</button>
                 </div>
+                <?php if($mem->reqLevel('manage_settings')) : ?>
+                <p class="text-muted small mb-0"><?php echo htmlspecialchars(echMailMode(), ENT_QUOTES); ?> Sends one sample message to the address on your account.</p>
+                <?php endif; ?>
             </div>
         </div>
     </div>

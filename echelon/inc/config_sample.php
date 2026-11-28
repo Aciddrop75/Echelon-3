@@ -44,35 +44,30 @@ define("SES_SALT", '6CHAR_GIBBERISH');
 // NOTE: the log file needs to be writable by the website user. It is rotated at 1 MB.
 // define("ECH_LOG", __DIR__."/../lib/log.txt");
 // define("ECH_DEBUG", false);          // true = show PHP warnings on screen while troubleshooting (never on a live site)
-// define("MAP_PK3_DIR", "/home/urt/.q3a/q3ut4"); // folder(s) with your map .pk3 files, used to pick up map pictures automatically (default: the folder of the Mapcycle File)
+// define("MAP_PK3_DIR", "/home/urt/.q3a/q3ut4"); // folder(s) with your map .pk3 files (a path, or an array of paths); the normal way is Settings > Maps & World Map > Game folders (default: the folder of the Mapcycle File)
 // define("B3_DB_CHARSET", "utf8mb4");  // charset of your B3 database if it is not latin1/utf8
 
 // ProxyCheck.io Key
 define("PROXYCHECKioKEY", "HASH_KEY_HERE");
 
 
+// E-mail settings - see the notes in install/config.txt. Leave smtp_host empty to use PHP mail().
 if(!isset($email_config)) {
     $email_config = array();
-    $email_config['server_name'] = "Test Server NAME";          // for anti-abuse and message id
-    $email_config['userid'] = 0;                                // for anti-abuse
-    $email_config['username'] = "Test Server page";             // for anti-abuse header
-    $email_config['userip'] = "SERVERIPADDRESS";                // for anti-abuse header
-    $email_config['board_email'] = 'SOMETHING@mail.com';        // for return-path and sender
+    $email_config['board_email'] = 'echelon@example.com';       // the From address - a real mailbox on your mail server
+    $email_config['board_contact_name'] = 'Echelon';            // the sender name
+    $email_config['admin_email'] = 'you@example.com';           // replies go here
     $email_config['email_enable'] = true;                       // turn email on/off  (true/false)
-    $email_config['board_contact_name'] = 'SOMETHING@mail.com'; // for reply-to and from
-    $email_config['smtp_delivery'] = true;                      // must be true
 
-    $email_config['smtp_host'] = 'smtp.gmail.com';              // the email server address as a string (such as 'smtp.gmail.com')
-    $email_config['smtp_port'] = '587';                         // the email port (likely 587) as a string
-    $email_config['smtp_username'] = 'USERNAME';                // the email login name
-    $email_config['smtp_password'] = 'EMAIL_PASSWORD';                // the email password
-    $email_config['smtp_auth_method'] = 'LOGIN';                // 'LOGIN'
-    $email_config['smtp_verify_peer'] = false;                  // false
-    $email_config['smtp_verify_peer_name'] = false;             // false
-    $email_config['smtp_allow_self_signed'] = false;            // false;
-    $email_config['host_ip'] = 'SERVER_IPADDRESS';              // the server's IP as a string
-    
-    $email_config['admin_email'] = "SOMETHING@mail.com";        // admin email for error/hack attempts
+    $email_config['smtp_host'] = '';                            // e.g. 'mail.example.com' (empty = PHP mail())
+    $email_config['smtp_port'] = '587';                         // 587 = STARTTLS, 465 = SSL, 25 = plain
+    $email_config['smtp_secure'] = '';                          // '' = automatic, 'ssl' = implicit SSL
+    $email_config['smtp_username'] = '';                        // the mailbox login (usually the full address)
+    $email_config['smtp_password'] = '';
+    $email_config['smtp_auth_method'] = 'LOGIN';                // LOGIN or PLAIN
+    $email_config['smtp_verify_peer'] = true;                   // false only for a self-signed certificate
+    $email_config['smtp_verify_peer_name'] = true;
+    $email_config['smtp_allow_self_signed'] = false;
 }
 
 if(!isset($getipintel_email)) {
