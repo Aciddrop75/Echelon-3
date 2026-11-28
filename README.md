@@ -62,7 +62,7 @@ Upgrading is safe to try: your old files and database are saved first, and going
 * Delete `echelon/install/` after installing.
 * Report security problems privately to the repository owner rather than in a public issue.
 
-## Credits and licence
+## Credits
 
 **Echelon 3 (2026): upgrades and rebuild by Aciddrop** ([@Aciddrop75](https://github.com/Aciddrop75)): PHP 8.1+ port, new interface and themes, Map Config board, map downloads, mapcycle editing, Linux installer with backup and revert, Windows guide, and the illustrated user guide.
 
@@ -70,4 +70,8 @@ Upgrading is safe to try: your old files and database are saved first, and going
 
 Map tiles © OpenStreetMap contributors; maps by [Leaflet](https://leafletjs.com); icons by Font Awesome Free. GeoLite2 data is created by [MaxMind](https://www.maxmind.com) and used under its licence when you enable it. Third-party libraries in `echelon/vendor/` keep their own licences.
 
-The original Echelon files are copyrighted by their authors (see [docs/README-Echelon-2-original.md](docs/README-Echelon-2-original.md)). No licence file is included: the upstream repository shows none, so the repository owner needs to choose one that fits what the original authors allow.
+## Licence
+
+Copyright (C) 2026 Aciddrop. The Echelon 3 work (the new and changed code, the installer and the guides) is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free Software Foundation, either **version 3** of the License or (at your option) any later version. It is distributed in the hope that it will be useful, but **without any warranty**; see the [LICENSE](LICENSE) file for the full text.
+
+Code that comes from Echelon 2 is the work of its original authors (see [docs/README-Echelon-2-original.md](docs/README-Echelon-2-original.md)), who published it without a licence file; the GPL here covers the Echelon 3 changes and does not take the place of any rights those authors hold. `echelon/inc/geoip.php` is under the GNU Lesser General Public License 2.1 or later, as its own header says, and the libraries in `echelon/vendor/` keep their own licences.
