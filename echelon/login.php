@@ -392,7 +392,7 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
 
         </form>
         <hr class="my-4">
-        <span class="links-lower"><a href="?t=lost">Lost your password?</a><span class="sep">|</span><a href="register.php" title="register">Register</a></span>
+        <span class="links-lower"><a href="?t=lost">Lost your password?</a><?php if($allow_registration) { ?><span class="sep">|</span><a href="register.php" title="register">Register</a><?php } ?></span>
             
     </div>
 </div>

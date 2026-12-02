@@ -4,6 +4,10 @@ $pagination = false;
 $b3_conn = false;
 require '../inc.php';
 
+if(!$allow_registration) { // if the admin has disabled registration
+	sendBack('Registration is currently disabled, please contact the site admin.');
+}
+
 // set and clean vars of unwanted materials
 $username = cleanvar(filter_input(INPUT_POST, 'username'));
 $display = cleanvar(filter_input(INPUT_POST, 'display'));

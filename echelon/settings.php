@@ -113,6 +113,17 @@ require 'inc/header.php';
                     </label>
                 </div>
             </div>  
+
+            <div class="form-group row">
+            <label class="col-sm-4" for="allow_registration">Allow self-registration</label>
+            <div class="col">
+            <label class="my-1 switch">
+                <input type="checkbox" name="allow_registration"<?php if(($settings['allow_registration'] ?? 1) == 1) { echo ' checked="checked"'; } ?>>
+                <span class="slider round"></span>
+            </label>
+            </div>
+            <small class="my-1">When disabled, only users explicitly added by a site admin can register (registration keys stop working). Existing users can still log in.</small>
+            </div>  
             <?php 
             if(!$no_games) : ?>
 			
