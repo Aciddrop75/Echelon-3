@@ -115,14 +115,14 @@ require 'inc/header.php';
             </div>  
 
             <div class="form-group row">
-            <label class="col-sm-4" for="allow_registration">Allow self-registration</label>
+            <label class="col-sm-4" for="allow_registration">Allow registration</label>
             <div class="col">
             <label class="my-1 switch">
                 <input type="checkbox" name="allow_registration"<?php if(($settings['allow_registration'] ?? 1) == 1) { echo ' checked="checked"'; } ?>>
                 <span class="slider round"></span>
             </label>
             </div>
-            <small class="my-1">When disabled, only users explicitly added by a site admin can register (registration keys stop working). Existing users can still log in.</small>
+            <small class="my-1">When switched off, nobody can create an account: the Register link is hidden and the registration page will not open, even for a registration key an admin has already sent. Existing users can still sign in. Switch it back on before you invite someone.</small>
             </div>  
             <?php 
             if(!$no_games) : ?>

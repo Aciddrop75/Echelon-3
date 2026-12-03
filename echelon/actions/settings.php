@@ -125,6 +125,14 @@ else:
 endif;
 
 foreach($sent_settings as $key => $value) :
+    if($key == 'allow_registration') {
+        // this row is missing on a site that has not run the database upgrade yet: a missing row counts as "needs saving"
+        $stored = $settings_table[$key] ?? null;
+        if($stored === null || (int) $stored !== (int) $value) {
+            $updates[$key] = $value;
+        }
+        continue;
+    }
     if($sent_settings[$key] != $settings_table[$key]) {
         $updates[$key] = $value;
     }
@@ -139,7 +147,10 @@ foreach($updates as $key => $value) :
         $value_type = 's';
     }
 
-    if($key != 'num_games') { // num_games is the only cosmos setting not to be changed by this page
+    if($key == 'allow_registration') {
+        $result = $dbl->saveSetting($key, (string) $value); // creates the row if it does not exist yet
+    }
+    elseif($key != 'num_games') { // num_games is the only cosmos setting not to be changed by this page
         $result = $dbl->setSettings($value, $key, $value_type); /// update the settings in the DB
     }
 

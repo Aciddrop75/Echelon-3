@@ -130,7 +130,7 @@ if(!$db->error) :
             foreach($data_set as $info): // get data from query and loop
                 $cid = $info['id'];
                 $name = $info['name'];
-                $level = $info['level'];
+                $level = tableClean($info['level']);
                 $connections = $info['connections'];
                 $time_edit = $info['time_edit'];
 
