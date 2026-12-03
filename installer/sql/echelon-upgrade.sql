@@ -51,6 +51,25 @@ UPDATE ech_groups SET premissions = CONCAT(premissions, ',', (SELECT id FROM ech
 INSERT INTO ech_config (name, value)
 SELECT 'allow_registration', '1' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'allow_registration');
 
+-- 5b. ech_config.value: room for 500 characters (was 255), so the list of custom game types (mc_custom_types)
+--     fits. Only widened, never shortened. The (name,value) index is rebuilt on the first 100 characters of
+--     value so it stays within MyISAM's key length limit whatever character set the table uses.
+SET @s := IF((SELECT IFNULL(MAX(CHARACTER_MAXIMUM_LENGTH), 0) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ech_config' AND COLUMN_NAME = 'value') >= 500,
+             'DO 0',
+             IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ech_config' AND INDEX_NAME = 'i_config') > 0,
+                'ALTER TABLE ech_config DROP INDEX i_config, MODIFY value VARCHAR(500) NOT NULL, ADD INDEX i_config (name, value(100))',
+                'ALTER TABLE ech_config MODIFY value VARCHAR(500) NOT NULL'));
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+
+-- 5c. New: the map blacklist (Settings > Maps & World Map). Created only if missing; no data is changed.
+CREATE TABLE IF NOT EXISTS ech_map_blacklist (
+  name varchar(60) NOT NULL,
+  note varchar(120) NOT NULL DEFAULT '',
+  added_by int(11) NOT NULL DEFAULT 0,
+  added_at int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (name)
+) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+
 -- 6. Record the schema version (also used by the installer to see what it is dealing with)
 INSERT INTO ech_config (name, value)
 SELECT 'schema_version', '3.0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'schema_version');

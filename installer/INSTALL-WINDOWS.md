@@ -106,6 +106,8 @@ copy "C:\EchelonBackups\2026-11-26\echelon-files\lib\*.mmdb" "C:\xampp\htdocs\ec
 
    **Mapcycle files:** Echelon 3 keeps a link to each real mapcycle file in its `mapcycle` folder. Windows only lets PHP make links when the web server runs as administrator or Windows Developer Mode is on; if it cannot, choosing a file shows an error instead, so switch on Developer Mode (Settings > System > For developers) or run the web server service as an administrator first. After upgrading open *Settings > Maps & World Map > Mapcycle files* and check each game type still shows its file; use **Browse...** to choose it again if a row says "Not set". The web server's user also needs *Modify* permission on the real mapcycle files.
 
+   **Map files on Windows:** when Map Config replaces a damaged `.pk3` it writes the new file next to the old one and then moves it over it. Windows refuses that while a running game server has the old file open; Echelon then tells you so and leaves the old file as it was. Stop the game server (or the map's server instance), press the button again, and start the server afterwards. If a server crashes with bots on a certain map, add that map to **Settings > Maps & World Map > Map blacklist** so it cannot be downloaded or put in a mapcycle again.
+
 (The last three lines only matter if you have those files, and the `images\custom` line only if you uploaded a logo; "file not found" is fine otherwise. If you added your own plugin folders under `lib\plugins\`, or your own theme folders under `themes\`, copy those back too.)
 
 4. **Delete the folder** `C:\xampp\htdocs\echelon\install` (the browser installer must not stay on a working site).

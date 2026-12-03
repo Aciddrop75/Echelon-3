@@ -552,6 +552,9 @@ a.edit-ban { display: inline-flex; align-items: center; justify-content: center;
 .mc-badge.mc-nf i { color: #fff; }
 .mc-badge.mc-pf { left: auto; right: 8px; background: rgba(196,125,14,.92); }
 .mc-badge.mc-pf i { color: #fff; }
+.mc-badge.mc-bl { left: auto; right: 8px; top: 34px; background: rgba(120,20,20,.95); }
+.mc-badge.mc-bl i { color: #fff; }
+.mc-tile.is-bl .mc-thumb img, .mc-tile.is-bl .mc-ph { filter: grayscale(.85) brightness(.8); }
 .mc-dl-panel { flex: 1 1 100%; border-top: 1px solid var(--accent-line); padding-top: 10px; margin-top: 2px; }
 .mc-dl-panel[hidden] { display: none; }
 .mc-dl-folder { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }

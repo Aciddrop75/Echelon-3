@@ -260,6 +260,105 @@ class DbL {
     }
 
     /**
+     * How many characters one setting can hold (ech_config.value). Older databases still have 255;
+     * the database upgrade (installer/sql/echelon-upgrade.sql) raises it to 500.
+     *
+     * @return int
+     */
+    function configValueLimit() {
+        try {
+            $res = $this->mysql->query("SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ech_config' AND COLUMN_NAME = 'value'");
+            $row = $res ? $res->fetch_row() : null;
+            if ($row && (int) $row[0] > 0) { return (int) $row[0]; }
+        } catch (Throwable $e) { /* use the old limit */ }
+        return 255;
+    }
+
+    /**
+     * Widen ech_config.value to 500 characters, for a site that copied the new files over but has not run the
+     * database upgrade. The same change the upgrade script makes; harmless to repeat.
+     *
+     * @return bool true when the column is now (or already was) wide enough
+     */
+    function widenConfigValue() {
+        if ($this->configValueLimit() >= 500) { return true; }
+        try {
+            $idx = $this->mysql->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ech_config' AND INDEX_NAME = 'i_config'");
+            $has = $idx && (int) $idx->fetch_row()[0] > 0;
+            $this->mysql->query($has
+                ? "ALTER TABLE ech_config DROP INDEX i_config, MODIFY value VARCHAR(500) NOT NULL, ADD INDEX i_config (name, value(100))"
+                : "ALTER TABLE ech_config MODIFY value VARCHAR(500) NOT NULL");
+        } catch (Throwable $e) {
+            echLog('mysql', 'Could not widen ech_config.value: ' . $e->getMessage(), $e->getCode());
+            return false;
+        }
+        return $this->configValueLimit() >= 500;
+    }
+
+    /**
+     * The map blacklist (table ech_map_blacklist). The table is created on first use when the database upgrade
+     * has not been run yet, so a site that only copied the new files keeps working.
+     *
+     * @return array|null rows name, note, added_by, added_at - or null when the table cannot be read or created
+     */
+    function getMapBlacklist() {
+        for ($try = 0; $try < 2; $try++) {
+            try {
+                $res = $this->mysql->query("SELECT name, note, added_by, added_at FROM ech_map_blacklist ORDER BY name ASC");
+                return $res->fetch_all(MYSQLI_ASSOC);
+            } catch (mysqli_sql_exception $e) {
+                if ($try === 1 || (int) $e->getCode() !== 1146) { // 1146 = table does not exist
+                    echLog('mysql', 'Map blacklist could not be read: ' . $e->getMessage(), $e->getCode());
+                    return null;
+                }
+                try {
+                    $this->mysql->query("CREATE TABLE IF NOT EXISTS ech_map_blacklist (name varchar(60) NOT NULL, note varchar(120) NOT NULL DEFAULT '', added_by int(11) NOT NULL DEFAULT 0, added_at int(11) NOT NULL DEFAULT 0, PRIMARY KEY (name)) ENGINE=MyISAM DEFAULT CHARSET=latin1");
+                } catch (mysqli_sql_exception $e2) {
+                    echLog('mysql', 'Map blacklist table could not be created: ' . $e2->getMessage(), $e2->getCode());
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Replace the whole map blacklist.
+     *
+     * @param array $entries list of [name, note]
+     * @param int $admin_id the Echelon user who saved the list
+     * @return bool
+     */
+    function setMapBlacklist(array $entries, $admin_id) {
+        if ($this->getMapBlacklist() === null) { return false; } // also creates the table when needed
+        $now = time();
+        $admin_id = (int) $admin_id;
+        try {
+            $old = array();
+            foreach ($this->mysql->query("SELECT name, note FROM ech_map_blacklist")->fetch_all(MYSQLI_ASSOC) as $r) { $old[$r['name']] = $r['note']; }
+            $keep = array();
+            foreach ($entries as $e) { $keep[(string) $e[0]] = (string) $e[1]; }
+            // only what changed is touched: an entry that stays keeps who added it and when
+            $del = $this->mysql->prepare("DELETE FROM ech_map_blacklist WHERE name = ?");
+            foreach ($old as $name => $note) {
+                if (!isset($keep[$name])) { $del->bind_param('s', $name); $del->execute(); }
+            }
+            $del->close();
+            $ins = $this->mysql->prepare("INSERT INTO ech_map_blacklist (name, note, added_by, added_at) VALUES (?, ?, ?, ?)");
+            $upd = $this->mysql->prepare("UPDATE ech_map_blacklist SET note = ? WHERE name = ?");
+            foreach ($keep as $name => $note) {
+                if (!array_key_exists($name, $old)) { $ins->bind_param('ssii', $name, $note, $admin_id, $now); $ins->execute(); }
+                elseif ($old[$name] !== $note) { $upd->bind_param('ss', $note, $name); $upd->execute(); }
+            }
+            $ins->close(); $upd->close();
+        } catch (mysqli_sql_exception $e) {
+            echLog('mysql', 'Map blacklist could not be saved: ' . $e->getMessage(), $e->getCode());
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * Add new settings to Echelon (ech_config)
      *
      * @param string/int $value - the new value for the setting

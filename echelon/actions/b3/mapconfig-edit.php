@@ -51,6 +51,11 @@ if ($t === 'copy') {
     for ($n = 2; $db->mapconfigNameExists($name) && $n < 100; $n++) {
         $name = $base . '_copy' . $n;
     }
+    if (mapBlacklisted($name) !== null) { // a pattern such as ut4_old* also catches ut4_old_copy
+        $_SESSION['mc_bl_popup'] = $name;
+        set_error(mcH($name . ': ' . MAP_BLACKLIST_TEXT));
+        mcGo('mapconfigdetails.php?id=' . $id);
+    }
     $new = $db->addMapconfig($name, (int) $map['capturelimit'], (int) $map['g_suddendeath'], (string) $map['g_gear'], (int) $map['g_gravity'],
         (int) $map['g_friendlyfire'], (string) $map['startmessage'], (int) $map['skiprandom'], '2000-01-01', (int) $map['timelimit'], (string) $map['gamemodes'], (int) $map['bot']);
     if ($new) {
@@ -81,6 +86,10 @@ if ($t === 'edit') {
 if (!$errors && $db->mapconfigNameExists($c['mapname'], $id)) {
     $errors[] = 'There is already a map called &quot;' . mcH($c['mapname']) . '&quot;.';
 }
+if (!$errors && ($t === 'add' || strcasecmp($old['mapname'], $c['mapname']) !== 0) && mapBlacklisted($c['mapname']) !== null) {
+    $_SESSION['mc_bl_popup'] = $c['mapname']; // the editor page shows a popup
+    $errors[] = $c['mapname'] . ': ' . MAP_BLACKLIST_TEXT;
+}
 if ($errors) {
     $_SESSION['mc_old'] = $c; // so the form is filled in again
     set_error(implode(' ', array_map(function ($m) { return strpos($m, '&quot;') !== false ? $m : mcH($m); }, $errors)));
@@ -92,16 +101,19 @@ if ($t === 'add') {
         $c['startmessage'], $c['skiprandom'], $c['datelastadd'], $c['timelimit'], $c['gamemodes'], $c['bot']);
     if ($new) {
         // try to take the picture from the map's own .pk3 (no-op when no map folder is available)
-        $got = false;
+        $got = false; $alias_note = '';
         try {
             $sv = $dbl->getServers($game);
             $dirs = mapPk3Dirs(!empty($sv) ? trim((string) $sv[0]['mapcyclefile']) : '');
             if ($dirs) {
                 $r = mapPk3Scan($dirs, array($c['mapname']));
                 $got = !empty($r['saved']);
+                mapPk3Catalog($dirs, $per, $alias); // is this the name of a .pk3 file that holds a map with another name?
+                $ak = strtolower($c['mapname']);
+                if (isset($alias[$ak])) { $alias_note = ' Note: ' . mcH(basename($alias[$ak]['file'])) . ' holds the map <strong>' . mcH($alias[$ak]['map']) . '</strong>, and that is the name the game uses in a mapcycle.'; }
             }
         } catch (Throwable $e) { /* the map is saved either way */ }
-        set_good(mcH($c['mapname']) . ' has been added.' . ($got ? ' Its picture was taken from the map file.' : ' You can add a picture now.'));
+        set_good(mcH($c['mapname']) . ' has been added.' . ($got ? ' Its picture was taken from the map file.' : ' You can add a picture now.') . $alias_note);
         mcGo('mapconfigdetails.php?id=' . $new);
     }
     $_SESSION['mc_old'] = $c;
