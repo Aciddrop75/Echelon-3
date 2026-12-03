@@ -144,7 +144,7 @@ icacls "C:\inetpub\wwwroot\echelon\images\custom" /grant "IIS_IUSRS:(OI)(CI)M"
 ### Step 8 – Check that it works
 
 1. Open `http://localhost/echelon/` and log in with your usual account.
-2. The footer says **Echelon v3.0**.
+2. The footer says **Echelon v3.1**.
 3. Open **Map Config** (you may see "Game files folder" – enter the folder where your game's `.pk3` files live, e.g. `C:\Games\UrbanTerror43\q3ut4`, and press *Save and get map pictures*; it must be on the same computer as the website. If you run several game servers, add each server's folder later under **Settings > Maps & World Map > Game folders**).
 4. Open **World Player Map**; to get city-level locations open **Settings → Maps & World Map** and follow the three MaxMind steps on that page.
 
@@ -205,7 +205,7 @@ FLUSH PRIVILEGES;
 - [ ] `echelon-upgrade.sql` run on the Echelon database
 - [ ] Write access for `lib`, `images\maps` and `images\custom` (IIS)
 - [ ] Mapcycle files chosen again under Settings > Maps & World Map if they show "Not set"
-- [ ] Logged in, footer shows v3.0
+- [ ] Logged in, footer shows v3.1
 - [ ] Backup folder kept somewhere private until you are happy
 
 ## E-mail (optional but recommended)

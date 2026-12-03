@@ -20,7 +20,7 @@ SQL_DIR="$HERE/sql"
 # shellcheck source=lib/common.sh
 source "$HERE/lib/common.sh"
 
-NEW_VER="$(tr -d '[:space:]' < "$APP_SRC/version.txt" 2>/dev/null || echo v3.0)"
+NEW_VER="$(tr -d '[:space:]' < "$APP_SRC/version.txt" 2>/dev/null || echo v3.1)"
 
 usage() {
 cat <<EOF
@@ -381,7 +381,7 @@ chk "All Echelon tables are present${MISSING:+ (missing:$MISSING)}" "$([ -z "$MI
 chk "Map cycle columns exist" "$([ "$(dbq -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ech_servers' AND COLUMN_NAME IN ('mapcyclefile','mapcycleurl')")" = 2 ] && echo 1 || echo 0)"
 chk "Permissions are registered" "$([ "$(dbq -e "SELECT COUNT(*) FROM ech_permissions WHERE name IN ('mapconfig','listmgmt','reports','permmute','server_action')")" = 5 ] && echo 1 || echo 0)"
 chk "Settings can hold 500 characters (custom game types)" "$([ "$(dbq -e "SELECT IFNULL(MAX(CHARACTER_MAXIMUM_LENGTH), 0) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ech_config' AND COLUMN_NAME = 'value'")" -ge 500 ] && echo 1 || echo 0)"
-chk "Schema version recorded" "$([ "$(dbq -e "SELECT value FROM ech_config WHERE name = 'schema_version'")" = 3.0 ] && echo 1 || echo 0)"
+chk "Schema version recorded" "$([ "$(dbq -e "SELECT value FROM ech_config WHERE name = 'schema_version'")" = 3.1 ] && echo 1 || echo 0)"
 if [ "$MODE" = upgrade ]; then
     U_NOW="$(dbq -e "SELECT COUNT(*) FROM ech_users")"
     chk "Echelon users are all still there ($U_NOW account(s))" "$([ "$U_NOW" = "$USERS_BEFORE" ] && echo 1 || echo 0)"

@@ -1,5 +1,9 @@
 # Echelon 3 - what is new
 
+## Releases
+* **v3.1** - the *Allow registration* switch (contributed by ForeverNight), the GNU GPL v3 licence, and Map Config: a damaged map file can be replaced after a prompt, a `.pk3` whose file name differs from its map no longer makes a second entry, a map blacklist, TGA pictures, and room for 500 characters of custom game types (details under "Damaged map files, renamed files, blacklist, TGA" below). The database upgrade script must be run once (the installer does it); the schema version is now 3.1.
+* **v3.0** - the first Echelon 3 release.
+
 **Requires:** PHP 8.1 or newer (tested on 8.3) with `mysqli`, `gd` and `zip` (map pictures), `fileinfo`, and `curl` or `allow_url_fopen` (GeoLite2 download); MySQL 5.7+/MariaDB 10.3+.
 
 ## Installing

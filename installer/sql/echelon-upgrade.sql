@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS ech_map_blacklist (
 
 -- 6. Record the schema version (also used by the installer to see what it is dealing with)
 INSERT INTO ech_config (name, value)
-SELECT 'schema_version', '3.0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'schema_version');
-UPDATE ech_config SET value = '3.0' WHERE name = 'schema_version';
+SELECT 'schema_version', '3.1' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'schema_version');
+UPDATE ech_config SET value = '3.1' WHERE name = 'schema_version';
 
 SELECT 'Echelon 3 database upgrade finished' AS status;
