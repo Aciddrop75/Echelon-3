@@ -66,6 +66,11 @@ Upgrading is safe to try: your old files and database are saved first, and going
 
 **Echelon 3 (2026): upgrades and rebuild by Aciddrop** ([@Aciddrop75](https://github.com/Aciddrop75)): PHP 8.1+ port, new interface and themes, Map Config board, map downloads, mapcycle editing, Linux installer with backup and revert, Windows guide, and the illustrated user guide.
 
+**Contributors**
+
+* **Aciddrop** ([@Aciddrop75](https://github.com/Aciddrop75)): Echelon 3 upgrades and rebuild.
+* **ForeverNight** ([@ForeverNight](https://github.com/ForeverNight)): the *Allow registration* switch (pull request #3).
+
 **Earlier work:** Echelon is based on the work of WatchMiltan, Eire32 and the Big Brother Bot developers; Echelon 2 by [miltann](https://github.com/miltann/Echelon-2), [dkman123](https://github.com/dkman123/Echelon-2) and contributors. Their commit history is kept in this repository.
 
 Map tiles © OpenStreetMap contributors; maps by [Leaflet](https://leafletjs.com); icons by Font Awesome Free. GeoLite2 data is created by [MaxMind](https://www.maxmind.com) and used under its licence when you enable it. Third-party libraries in `echelon/vendor/` keep their own licences.

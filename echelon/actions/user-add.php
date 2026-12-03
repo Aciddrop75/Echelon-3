@@ -61,8 +61,9 @@ if(!$add_user) {
 }
 
 // all good send back good message
+$reg_off = $allow_registration ? '' : ' Registration is switched off (Settings > Security Settings), so this key will not work until you switch it back on.';
 $plain_link = echUrl('register.php?key=' . rawurlencode($user_key) . '&email=' . rawurlencode($email));
 if ($mail_ok) {
-    sendGood('The key was created and the registration email was sent to ' . htmlspecialchars($email, ENT_QUOTES) . '. Link: ' . htmlspecialchars($plain_link, ENT_QUOTES));
+    sendGood('The key was created and the registration email was sent to ' . htmlspecialchars($email, ENT_QUOTES) . '. Link: ' . htmlspecialchars($plain_link, ENT_QUOTES) . $reg_off);
 }
-sendGood('The key was created, but the email could not be sent (' . htmlspecialchars((string) $mail_err, ENT_QUOTES) . '). Send this link to the user yourself: ' . htmlspecialchars($plain_link, ENT_QUOTES));
+sendGood('The key was created, but the email could not be sent (' . htmlspecialchars((string) $mail_err, ENT_QUOTES) . '). Send this link to the user yourself: ' . htmlspecialchars($plain_link, ENT_QUOTES) . $reg_off);
