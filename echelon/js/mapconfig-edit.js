@@ -3,6 +3,9 @@
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
 
+    /* ---- a blacklisted map name was refused when the form was saved ---- */
+    if (window.MAP_BL_POPUP && window.EchDialog) { window.EchDialog.blacklisted([window.MAP_BL_POPUP]); }
+
     /* ---- counters ---- */
     var msg = $('startmessage'), msgCount = $('msg-count');
     if (msg && msgCount) {
@@ -93,8 +96,9 @@
     }
     function upload(f) {
         if (!f) { return; }
-        if (!/^image\/(jpeg|png|gif|webp)$/.test(f.type)) { say('That is not a JPEG, PNG, GIF or WebP picture.', true); return; }
-        if (f.size > 8 * 1024 * 1024) { say('That picture is larger than 8 MB.', true); return; }
+        var tga = /\.tga$/i.test(f.name); // browsers do not know the Targa type, so the file name decides
+        if (!tga && !/^image\/(jpeg|png|gif|webp)$/.test(f.type)) { say('That is not a JPEG, PNG, GIF, WebP or TGA picture.', true); return; }
+        if (f.size > (tga ? 16 : 8) * 1024 * 1024) { say('That picture is larger than ' + (tga ? 16 : 8) + ' MB.', true); return; }
         say('Uploading&hellip;');
         send({ t: 'upload' }, f).then(function (r) {
             bar.hidden = true; bar.firstElementChild.style.width = '0';
@@ -144,24 +148,55 @@
     (function () {
         var box = $('mc-dl-one');
         if (!box || !window.MAP_EDIT || !window.MAP_EDIT.name) { return; }
-        var txt = $('mc-dl-one-text'), go = $('mc-dl-one-go');
+        var txt = $('mc-dl-one-text'), go = $('mc-dl-one-go'), name = window.MAP_EDIT.name;
+        var esc = (window.EchDialog && window.EchDialog.esc) || function (x) { return String(x).replace(/[&<>"']/g, ''); };
         function send(fields) {
             return fetch(window.ECH.path + 'actions/b3/mapconfig-download.php', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': window.ECH.csrf, 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() })
                 .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'The server answered with an error (HTTP ' + r.status + ').' }; }); });
         }
-        send({ t: 'status', name: window.MAP_EDIT.name }).then(function (r) {
-            if (!r.ok || !r.missing || !r.missing.length) { return; }
+        send({ t: 'status', name: name }).then(function (r) {
+            if (!r.ok) { return; }
+            if (r.blocked && r.blocked.length) { // blacklisted: no download is offered
+                box.hidden = false; go.hidden = true;
+                txt.textContent = (window.MAP_BL_TEXT || 'This map is blacklisted on the server(s).') + ' It will not be downloaded.';
+                return;
+            }
+            if (r.alias) { // this name is the file name of a .pk3 that holds a map with another name
+                box.hidden = false; go.hidden = true;
+                txt.innerHTML = 'The file <code>' + esc(r.alias.file) + '</code> is here, and it holds the map <strong>' + esc(r.alias.map) + '</strong>. The game knows the map by that name, so use <strong>' + esc(r.alias.map) + '</strong> in your mapcycle.' +
+                    (r.alias.twin ? ' Map Config also has an entry called <strong>' + esc(r.alias.twin) + '</strong>; you can delete this one and keep that.' : '');
+                return;
+            }
+            if (!r.missing || !r.missing.length) { return; }
             box.hidden = false;
             if (!r.sources) { txt.textContent = 'This map is not in your game files folder, and no download site is set up (Settings > Maps & World Map).'; go.hidden = true; }
             else if (!r.writable) { txt.textContent = 'This map is not in your game files folder, and the web server may not write there.'; go.hidden = true; }
         });
-        go.addEventListener('click', function () {
-            go.disabled = true; txt.textContent = 'Downloading\u2026';
-            send({ t: 'get', name: window.MAP_EDIT.name }).then(function (r) {
-                if (r.ok) { txt.textContent = 'Saved ' + r.file + ' (' + r.size_mb + ' MB) from ' + r.host + '.'; go.hidden = true; setTimeout(function () { location.reload(); }, 1200); }
-                else { go.disabled = false; txt.textContent = r.error || 'The download failed.'; }
+        function download(overwrite) {
+            go.disabled = true; txt.textContent = 'Downloading…';
+            var f = { t: 'get', name: name };
+            if (overwrite) { f.overwrite = '1'; }
+            send(f).then(function (r) {
+                if (r.ok) {
+                    txt.textContent = 'Saved ' + r.file + ' (' + r.size_mb + ' MB) from ' + r.host + '.' + (r.inside ? ' The file holds the map ' + r.inside + ', which is the name the game uses.' : '') + (r.replaced ? ' The damaged file was replaced.' : '');
+                    if (!overwrite && (r.exists || []).length && window.EchDialog) { // saved in some folders, but a damaged file of that name is in the way in others
+                        go.disabled = false;
+                        window.EchDialog.overwrite(r.exists).then(function (yes) {
+                            if (yes) { download(true); } else { go.hidden = true; setTimeout(function () { location.reload(); }, 1200); }
+                        });
+                        return;
+                    }
+                    go.hidden = true; setTimeout(function () { location.reload(); }, r.inside ? 4000 : 1200); return;
+                }
+                go.disabled = false;
+                txt.textContent = r.error || 'The download failed.';
+                if (r.blacklisted && window.EchDialog) { window.EchDialog.blacklisted([name + (r.bad && r.bad.length ? ' (contains ' + r.bad.join(', ') + ')' : '')]); return; }
+                if (r.needs_overwrite && window.EchDialog) { // a damaged or incomplete file of that name is in the way: ask before replacing it
+                    window.EchDialog.overwrite(r.exists || []).then(function (yes) { if (yes) { download(true); } });
+                }
             }).catch(function () { go.disabled = false; txt.textContent = 'Could not reach the server.'; });
-        });
+        }
+        go.addEventListener('click', function () { download(false); });
     })();
 
     rm.addEventListener('click', function () {

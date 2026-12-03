@@ -49,7 +49,7 @@ if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_O
     mcJson(false, array('error' => $msgs[$f['error'] ?? UPLOAD_ERR_NO_FILE] ?? 'The upload failed.'), 400);
 }
 
-list($ok, $message) = mapImageSave($f['tmp_name'], $map['mapname']);
+list($ok, $message) = mapImageSave($f['tmp_name'], $map['mapname'], 0, (string) ($f['name'] ?? ''));
 if (!$ok) {
     mcJson(false, array('error' => $message), 422);
 }

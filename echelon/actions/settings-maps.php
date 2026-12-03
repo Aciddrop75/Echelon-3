@@ -7,6 +7,7 @@
  *  t=geo_auto_run                                            - background update when automatic updating is on and the database is old
  *  t=dl_save       sources, lan, max_mb                       - download sites for missing maps
  *  t=dl_test       source, map                                - check a site without saving anything
+ *  t=bl_save       list                                       - replace the map blacklist (one map or pattern per line, optional "# note")
  *  t=style_save    style, switcher, custom_url, custom_attr  - map style for the World Map
  */
 $auth_name = 'manage_settings';
@@ -102,6 +103,30 @@ if ($t === 'dl_save') {
     $dbl->saveSetting('map_dl_max_mb', (string) $mb);
     echLog('mapconfig', 'Map download sites saved (' . count($clean) . ')');
     gsJson(true, array('count' => count($clean)));
+}
+
+if ($t === 'bl_save') {
+    $entries = array(); $seen = array();
+    foreach (preg_split('/\r\n|\r|\n/', (string) ($_POST['list'] ?? '')) as $line) {
+        $note = '';
+        $hash = strpos($line, '#');
+        if ($hash !== false) { $note = trim(substr($line, $hash + 1)); $line = substr($line, 0, $hash); }
+        if (trim($line) === '') { continue; } // an empty line, or a line that is only a comment
+        $name = mapBlacklistNormalize($line);
+        if (!mapBlacklistPatternOk($name)) {
+            gsJson(false, array('error' => '"' . preg_replace('/[\x00-\x1F\x7F]/', '', mb_substr(trim($line), 0, 60)) . '" is not a map name: use letters, numbers, _ - and . (at least 3 of them), and * or ? for patterns.'));
+        }
+        if (isset($seen[$name])) { continue; }
+        $seen[$name] = true;
+        $note = mb_substr(trim((string) preg_replace('/[^\x20-\x7E]/', '', str_replace(array('<', '>'), '', $note))), 0, 120);
+        $entries[] = array($name, $note);
+    }
+    if (count($entries) > MAP_BLACKLIST_MAX) { gsJson(false, array('error' => 'The most Echelon keeps is ' . MAP_BLACKLIST_MAX . ' entries.')); }
+    $me = (isset($mem) && is_object($mem) && !empty($mem->id)) ? (int) $mem->id : 0;
+    if (!$dbl->setMapBlacklist($entries, $me)) { gsJson(false, array('error' => 'The blacklist could not be saved. Run the database upgrade (installer/sql/echelon-upgrade.sql) and try again.')); }
+    mapBlacklist(true);
+    echLog('mapconfig', 'Map blacklist saved (' . count($entries) . ' entries): ' . implode(', ', array_slice(array_map(function ($x) { return $x[0]; }, $entries), 0, 30)) . (count($entries) > 30 ? ', ...' : ''));
+    gsJson(true, array('count' => count($entries)));
 }
 
 if ($t === 'dl_test') {

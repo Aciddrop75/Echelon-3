@@ -5,7 +5,7 @@ $auth_name = 'mapconfig';
 $b3_conn = true; // this page needs to connect to the B3 database
 $pagination = false;
 $query_normal = false;
-$page_js = array('js/mapconfig-edit.js', 'js/gear-calc.js');
+$page_js = array('js/mapdialog.js', 'js/mapconfig-edit.js', 'js/gear-calc.js');
 require 'inc.php';
 
 $is_new = isset($_GET['new']);
@@ -14,6 +14,9 @@ $modes_all = mapGameModes();
 // values re-shown after a failed save
 $old = $_SESSION['mc_old'] ?? null;
 unset($_SESSION['mc_old']);
+// a blacklisted map name was refused: the page opens a popup about it
+$bl_popup = isset($_SESSION['mc_bl_popup']) && is_string($_SESSION['mc_bl_popup']) ? $_SESSION['mc_bl_popup'] : '';
+unset($_SESSION['mc_bl_popup']);
 
 if ($is_new) {
     $map = array('id' => 0, 'mapname' => '', 'capturelimit' => 8, 'g_suddendeath' => 0, 'g_gear' => '0', 'g_gravity' => 800, 'g_friendlyfire' => 0,
@@ -62,6 +65,10 @@ if (!$db->error) :
     </div>
 </div>
 
+<?php if (!$is_new && mapBlacklisted($map['mapname']) !== null) : ?>
+<div class="alert alert-danger py-2" style="font-size:13.5px"><i class="fas fa-ban mr-1"></i> <strong><?php echo $e($map['mapname']); ?></strong>: <?php echo $e(MAP_BLACKLIST_TEXT); ?> It cannot be downloaded or added to a mapcycle, and you can delete it from Map Config.</div>
+<?php endif; ?>
+
 <form method="post" action="actions/b3/mapconfig-edit.php" id="map-form" autocomplete="off" novalidate>
 <input type="hidden" name="csrf" value="<?php echo $e($csrf); ?>">
 <input type="hidden" name="t" value="<?php echo $is_new ? 'add' : 'edit'; ?>">
@@ -83,8 +90,8 @@ if (!$db->error) :
         <?php else : ?>
             <label class="mc-drop" id="mc-drop" for="mc-file" tabindex="0">
                 <i class="fas fa-upload"></i>
-                <span id="mc-drop-text">Drop a picture here or click to choose<br><small>JPEG, PNG, GIF or WebP, up to 8 MB. Shown at 16:9.</small></span>
-                <input type="file" id="mc-file" accept="image/jpeg,image/png,image/gif,image/webp">
+                <span id="mc-drop-text">Drop a picture here or click to choose<br><small>JPEG, PNG, GIF, WebP or TGA, up to 8 MB (TGA up to 16 MB). Shown at 16:9.</small></span>
+                <input type="file" id="mc-file" accept="image/jpeg,image/png,image/gif,image/webp,.tga">
             </label>
             <div class="mc-progress" id="mc-progress" hidden><div></div></div>
             <div class="mc-hero-actions">
@@ -240,6 +247,8 @@ if (!$db->error) :
 </form>
 <script>window.MAP_EDIT = { id: <?php echo (int) $map['id']; ?>, name: <?php echo json_encode((string) $map['mapname'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?> };</script>
 <?php endif; ?>
+
+<script>window.MAP_BL_POPUP = <?php echo json_encode($bl_popup, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>; window.MAP_BL_TEXT = <?php echo json_encode(MAP_BLACKLIST_TEXT); ?>;</script>
 
 <?php
 endif; // db error

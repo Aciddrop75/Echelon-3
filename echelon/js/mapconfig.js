@@ -10,6 +10,7 @@
     var MAPS = D.maps, MODES = D.modes, NEVER = '2000-01-01';
     var MODE_KEYS = Object.keys(MODES);
     var NONE = '_none';
+    var BL_TEXT = window.MAP_BL_TEXT || 'This map is blacklisted on the server(s).';
 
     var $ = function (id) { return document.getElementById(id); };
     var board = $('mc-board'), chipsBox = $('mc-chips'), qInput = $('mc-q'), sortSel = $('mc-sort'),
@@ -114,14 +115,15 @@
             ? '<img src="' + esc(m.img) + '" alt="" loading="lazy" decoding="async">'
             : '<div class="mc-ph"><div><b>' + esc(pretty || m.name) + '</b><i>No picture</i></div></div>';
         var href = m.found ? 'mapconfigdetails.php?new=1&mapname=' + encodeURIComponent(m.name) + '&modes=' + encodeURIComponent(m.modes.join(',')) : 'mapconfigdetails.php?id=' + m.id;
-        return '<article class="mc-tile' + (q ? ' is-queued' : '') + (m.found ? ' is-found' : '') + '" data-id="' + m.id + '">' +
+        return '<article class="mc-tile' + (q ? ' is-queued' : '') + (m.found ? ' is-found' : '') + (m.bl ? ' is-bl' : '') + '" data-id="' + m.id + '">' +
             '<a class="mc-link" href="' + href + '" aria-label="' + (m.found ? 'Add ' : 'Edit settings for ') + esc(m.name) + (m.found ? ' to Map Config' : '') + '">' +
             '<div class="mc-thumb" style="--h:' + m.hue + '">' + thumb + '<div class="mc-shade"></div>' +
             (m.bot ? '<span class="mc-badge" title="Bots are enabled on this map"><i class="fas fa-robot"></i>BOTS</span>' : '') +
-            (m.found ? '<span class="mc-badge mc-new" title="Found in your game files; not in Map Config yet. Click to add it' + (m.src ? ' (game types from the ' + m.src + ')' : ' (no .arena file or readme listed its game types)') + '"><i class="fas fa-folder-open"></i>NOT ADDED</span>' : '') +
+            (m.found && !m.bl ? '<span class="mc-badge mc-new" title="Found in your game files; not in Map Config yet. Click to add it' + (m.src ? ' (game types from the ' + m.src + ')' : ' (no .arena file or readme listed its game types)') + '"><i class="fas fa-folder-open"></i>NOT ADDED</span>' : '') +
+            (m.bl ? '<span class="mc-badge mc-bl" title="' + esc(BL_TEXT) + ' It cannot be downloaded, imported or added to a mapcycle' + (m.found && m.src_file ? ' (found in ' + esc(m.src_file) + ')' : '') + '."><i class="fas fa-ban"></i>BLACKLISTED</span>' : '') +
             (m.nf ? '<span class="mc-badge mc-nf" title="This map is in none of your game folders"><i class="fas fa-exclamation-triangle"></i>NO FILE</span>' : (m.pf ? '<span class="mc-badge mc-pf" title="' + esc('Missing in: ' + m.pf.join(', ')) + '"><i class="fas fa-exclamation-triangle"></i>' + m.pf.length + ' FOLDER' + (m.pf.length === 1 ? '' : 'S') + '</span>' : '')) +
             '<div class="mc-modes">' + pills + '</div></div>' +
-            '<div class="mc-body"><div class="mc-name" title="' + esc(m.name) + '"><span>' + esc(prefix) + '</span>' + esc(rest) + '</div>' +
+            '<div class="mc-body"><div class="mc-name" title="' + esc(m.name) + (m.al ? ' (this is the file name; the map inside is called ' + esc(m.al) + ')' : '') + '"><span>' + esc(prefix) + '</span>' + esc(rest) + '</div>' +
             '<div class="mc-meta"><span title="Time limit"><i class="far fa-clock"></i>' + m.tl + ' min</span>' +
             '<span class="mc-used" title="' + esc(m.last) + '"><i class="far fa-calendar"></i>' + esc(usedText(m.last)) + '</span></div></div></a>' +
             '<button type="button" class="mc-add" data-add="' + m.id + '" title="' + (q ? 'In mapcycle ' + q + 'x - add again' : 'Add to mapcycle') + '" aria-label="Add ' + esc(m.name) + ' to the mapcycle">' +
@@ -286,6 +288,7 @@
     }
 
     function addToCycle(m) {
+        if (m.bl) { if (window.EchDialog) { window.EchDialog.blacklisted([m.name]); } else { window.alert(m.name + ': ' + BL_TEXT); } return; }
         var t = cycle.value.replace(/\s+$/, '');
         if (t !== '') { t += '\n'; }
         if ($('mc-withconfig').checked) {
@@ -352,7 +355,10 @@
         hint('Writing...');
         post(D.endpoints.cycle, { t: 'write', slot: slot(), data: text }).then(function (r) {
             if (r.ok) { store('ech.mapcycle', null); hint(r.message || 'The mapcycle file has been written.'); }
-            else { hint(r.error || 'The file could not be written.', true); }
+            else {
+                hint(r.error || 'The file could not be written.', true);
+                if (r.blacklisted && r.blacklisted.length && window.EchDialog) { window.EchDialog.blacklisted(r.blacklisted); }
+            }
             openDrawer(true);
         }).catch(function () { hint('Could not reach the server.', true); });
     });
@@ -405,13 +411,14 @@
 
     /* ------------------------------------------------------------ maps found in the game files */
     var fBox = $('mc-found');
-    if (fBox && D.found && D.found.on && (D.found.new || D.found.fill)) {
+    if (fBox && D.found && D.found.on && (D.found.new || D.found.fill || D.found.blacklisted)) {
         var fText = $('mc-found-text'), fAdd = $('mc-found-add'), fFill = $('mc-found-fill'), F = D.found;
         var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
         var fSay = function () {
             var h = 'Your game files hold <strong>' + F.files + '</strong> maps; Map Config has ' + F.inConfig + '. ';
             if (F.new) { h += '<strong>' + plural(F.new, 'map') + '</strong> ' + (F.new === 1 ? 'is' : 'are') + ' listed below, marked NOT ADDED'; if (F.unknown) { h += ', ' + F.unknown + ' of them without a game type because no .arena file or readme listed one'; } h += '. '; }
-            if (F.fill) { h += plural(F.fill, 'map') + ' in Map Config ' + (F.fill === 1 ? 'has' : 'have') + ' no game type, but the game files list one.'; }
+            if (F.fill) { h += plural(F.fill, 'map') + ' in Map Config ' + (F.fill === 1 ? 'has' : 'have') + ' no game type, but the game files list one. '; }
+            if (F.blacklisted) { h += '<strong>' + plural(F.blacklisted, 'blacklisted map') + '</strong> ' + (F.blacklisted === 1 ? 'is' : 'are') + ' in your game files (marked BLACKLISTED); ' + (F.blacklisted === 1 ? 'it is' : 'they are') + ' never added to Map Config. '; }
             fText.innerHTML = h;
             fAdd.hidden = !F.new; fFill.hidden = !F.fill;
             fBox.hidden = false;
@@ -422,6 +429,10 @@
             return post(D.importUrl, fields).then(function (r) {
                 if (!r.ok) { btn.disabled = false; fText.innerHTML = '<span class="text-danger">' + esc(r.error || 'That did not work.') + '</span>'; return; }
                 fText.textContent = doneMsg(r);
+                if ((r.blacklisted || []).length && window.EchDialog) { // some were left out: say so, and reload when the popup is closed
+                    window.EchDialog.blacklisted(r.blacklisted).then(function () { location.reload(); });
+                    return;
+                }
                 setTimeout(function () { location.reload(); }, 1500);
             }).catch(function () { btn.disabled = false; fText.textContent = 'Could not reach the server (it may have run out of time on a large folder; try again).'; });
         };
@@ -437,7 +448,7 @@
     var dlBox = $('mc-dl');
     if (dlBox && D.dl && D.dl.on) {
         var dlText = $('mc-dl-text'), dlGo = $('mc-dl-go'), dlReview = $('mc-dl-review'), dlPanel = $('mc-dl-panel');
-        var missing = [], folders = [];
+        var missing = [], folders = [], blockedNames = [];
         var send = function (fields) {
             return fetch(window.ECH.path + D.endpoints.download, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': window.ECH.csrf, 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() })
                 .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'The server answered with an error (HTTP ' + r.status + ').' }; }); });
@@ -459,6 +470,7 @@
         var shown = function (info) {
             missing = info.missing || [];
             folders = info.folders || [];
+            blockedNames = info.blocked || []; // blacklisted maps are never offered for download
             var none = {}, part = {};
             (info.none || []).forEach(function (n) { none[n.toLowerCase()] = 1; });
             folders.forEach(function (f) { f.missing.forEach(function (n) { var k = n.toLowerCase(); (part[k] = part[k] || []).push(f.name); }); });
@@ -472,7 +484,8 @@
             dlBox.hidden = false;
             var many = folders.length > 1, n = missing.length;
             var anyWritable = folders.some(function (f) { return f.writable && f.missing.length; });
-            var base = '<strong>' + n + '</strong> map' + (n === 1 ? ' is' : 's are') + (many ? ' missing from at least one of your <strong>' + folders.length + '</strong> game folders' : ' not in your game folder') + ' (marked NO FILE' + (many ? ' or with the number of folders that lack them' : '') + '). ';
+            var base = '<strong>' + n + '</strong> map' + (n === 1 ? ' is' : 's are') + (many ? ' missing from at least one of your <strong>' + folders.length + '</strong> game folders' : ' not in your game folder') + ' (marked NO FILE' + (many ? ' or with the number of folders that lack them' : '') + '). ' +
+                (blockedNames.length ? blockedNames.length + ' blacklisted map' + (blockedNames.length === 1 ? ' is' : 's are') + ' left out. ' : '');
             dlPanel.innerHTML = panelHtml();
             dlReview.hidden = !many;
             if (!many) { dlPanel.hidden = true; }
@@ -496,23 +509,55 @@
                 var t = pick.filter(function (i) { return folders[i].missing.some(function (x) { return x.toLowerCase() === name.toLowerCase(); }); });
                 if (t.length) { queue.push({ name: name, targets: t.join(',') }); }
             });
-            var total = queue.length, ok = 0, copies = 0, bad = [];
+            var ok = 0, copies = 0, bad = [], again = [], refused = [], notes = [], left = 0;
             dlGo.disabled = true;
-            (function next() {
-                if (!queue.length) {
-                    dlText.innerHTML = 'Downloaded <strong>' + ok + '</strong> map' + (ok === 1 ? '' : 's') + (copies !== ok ? ' (' + copies + ' copies in total)' : '') + (bad.length ? '; ' + bad.length + ' problem' + (bad.length === 1 ? '' : 's') + ': ' + esc(bad.slice(0, 3).join('; ')) + (bad.length > 3 ? '; ...' : '') : '.');
-                    dlGo.disabled = false;
-                    if (ok) { setTimeout(function () { location.reload(); }, bad.length ? 6000 : 1500); }
-                    return;
-                }
-                var job = queue.shift();
-                dlText.innerHTML = 'Downloading <strong>' + esc(job.name) + '</strong> (' + (total - queue.length) + ' of ' + total + ')&hellip;';
-                send({ t: 'get', name: job.name, targets: job.targets }).then(function (r) {
-                    if (r.ok) { ok++; copies += (r.dirs || []).length; (r.failed || []).forEach(function (f) { bad.push(job.name + ' in ' + f[0] + ': ' + f[1]); }); }
-                    else { bad.push(job.name + ': ' + (r.error || 'failed')); }
-                    next();
-                }).catch(function () { bad.push(job.name + ': connection lost'); next(); });
-            })();
+
+            // one pass over a list of jobs; overwrite = true replaces files that are in the way (after the person agreed)
+            var run = function (q, overwrite, finish) {
+                var n = q.length;
+                (function next() {
+                    if (!q.length) { finish(); return; }
+                    var job = q.shift();
+                    dlText.innerHTML = 'Downloading <strong>' + esc(job.name) + '</strong> (' + (n - q.length) + ' of ' + n + ')&hellip;';
+                    var f = { t: 'get', name: job.name, targets: job.targets };
+                    if (overwrite) { f.overwrite = '1'; }
+                    send(f).then(function (r) {
+                        if (r.ok) {
+                            ok++; copies += (r.dirs || []).length;
+                            (r.failed || []).forEach(function (x) { bad.push(job.name + ' in ' + x[0] + ': ' + x[1]); });
+                            if (r.inside) { notes.push(job.name + ' holds the map ' + r.inside); }
+                            if (!overwrite && (r.exists || []).length) { again.push({ name: job.name, items: r.exists }); } // some folders have a damaged file of that name
+                        } else if (r.blacklisted) { refused.push(job.name + (r.bad && r.bad.length ? ' (contains ' + r.bad.join(', ') + ')' : '')); }
+                        else if (r.needs_overwrite) { again.push({ name: job.name, items: r.exists || [] }); }
+                        else { bad.push(job.name + ': ' + (r.error || 'failed')); }
+                        next();
+                    }).catch(function () { bad.push(job.name + ': connection lost'); next(); });
+                })();
+            };
+            var summary = function () {
+                dlText.innerHTML = 'Downloaded <strong>' + ok + '</strong> map' + (ok === 1 ? '' : 's') + (copies !== ok ? ' (' + copies + ' copies in total)' : '') +
+                    (left ? '; ' + left + ' damaged file' + (left === 1 ? ' was' : 's were') + ' left as ' + (left === 1 ? 'it was' : 'they were') : '') +
+                    (bad.length ? '; ' + bad.length + ' problem' + (bad.length === 1 ? '' : 's') + ': ' + esc(bad.slice(0, 3).join('; ')) + (bad.length > 3 ? '; ...' : '') : '') +
+                    (notes.length ? '. ' + esc(notes.slice(0, 2).join('; ')) + (notes.length > 2 ? '; ...' : '') + ' (the name the game uses)' : '') + '.';
+                dlGo.disabled = false;
+                if (ok) { setTimeout(function () { location.reload(); }, bad.length || notes.length ? 6000 : 1500); }
+            };
+            var afterAll = function () {
+                var blocked = refused.concat(blockedNames).filter(function (v, i, a) { return a.indexOf(v) === i; });
+                if (blocked.length && window.EchDialog) { window.EchDialog.blacklisted(blocked).then(summary); } else { summary(); }
+            };
+            run(queue, false, function () {
+                if (!again.length || !window.EchDialog) { left = again.length; afterAll(); return; }
+                var items = [];
+                again.forEach(function (a) { a.items.forEach(function (x) { items.push({ file: x.file, dir: x.dir, why: x.why, others: x.others }); }); });
+                dlText.innerHTML = 'Waiting for your answer&hellip;';
+                window.EchDialog.overwrite(items).then(function (yes) {
+                    if (!yes) { left = again.length; afterAll(); return; }
+                    var q2 = again.map(function (a) { return { name: a.name, targets: a.items.map(function (x) { return x.i; }).join(',') }; });
+                    again = [];
+                    run(q2, true, afterAll);
+                });
+            });
         });
     }
 

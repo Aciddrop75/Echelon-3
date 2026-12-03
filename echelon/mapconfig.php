@@ -5,7 +5,7 @@ $auth_name = 'mapconfig';
 $b3_conn = true; // this page needs to connect to the B3 database
 $pagination = false;
 $query_normal = false; // the board loads its own data (one query, filtered/sorted in the browser)
-$page_js = array('js/mapconfig.js');
+$page_js = array('js/mapdialog.js', 'js/mapconfig.js');
 require 'inc.php';
 
 ## mapcycle settings of the current game's first server ##
@@ -16,10 +16,14 @@ $mapcycleURL  = !empty($servers) ? (string) $servers[0]['mapcycleurl'] : '';
 $mapcycleFile = !empty($servers) ? (string) $servers[0]['mapcyclefile'] : '';
 
 $pk3_dirs = mapPk3Dirs($mapcycleFile);
-$catalog = $pk3_dirs ? mapPk3Catalog($pk3_dirs) : array(); // every map in the game files, with the game types their .arena files list
+$alias = array();
+$catalog = $pk3_dirs ? mapPk3Catalog($pk3_dirs, $perDirs, $alias) : array(); // every map in the game files, with the game types their .arena files list
+// $alias: a .pk3 whose file name is not the name of the map inside (ut4_foo_v2.pk3 holding ut4_foo)
 $maps = array();
 if (!$db->error) {
     foreach ($db->getMapconfigs() as $m) {
+        $lk = strtolower($m['mapname']);
+        $al = isset($alias[$lk]) ? $alias[$lk]['map'] : ''; // this entry is named after the .pk3 file: the map inside is $al
         $maps[] = array(
             'id'    => (int) $m['id'],
             'name'  => (string) $m['mapname'],
@@ -36,7 +40,9 @@ if (!$db->error) {
             'bot'   => (int) $m['bot'],
             'img'   => mapImageUrl($m['mapname']),
             'hue'   => mapHue($m['mapname']),
-            'am'    => $catalog[strtolower($m['mapname'])]['modes'] ?? array(), // game types from the game files
+            'am'    => $catalog[$lk]['modes'] ?? ($al !== '' ? ($catalog[strtolower($al)]['modes'] ?? array()) : array()), // game types from the game files
+            'al'    => $al,
+            'bl'    => mapBlacklisted($m['mapname']) !== null,
         );
     }
 }
@@ -47,19 +53,22 @@ foreach ($maps as $m) { if (!$m['img']) { $missing_pics++; } }
 // maps that are in the game files but not in Map Config yet: listed too, so nothing is hidden
 $in_config = count($maps);
 $known = array();
-foreach ($maps as $m) { $known[strtolower($m['name'])] = true; }
+foreach ($maps as $m) {
+    $known[strtolower($m['name'])] = true;
+    if ($m['al'] !== '') { $known[strtolower($m['al'])] = true; } // listed under its file name: the map inside is not "new" as well
+}
 $fill_n = 0;
 foreach ($maps as $m) { if (!$m['modes'] && $m['am']) { $fill_n++; } }
-$found_new = 0; $found_unknown = 0; $fid = 0;
+$found_new = 0; $found_unknown = 0; $found_bl = 0; $fid = 0;
 foreach ($catalog as $k => $c) {
     if (isset($known[$k])) { continue; }
     $fid--;
-    $found_new++;
-    if (!$c['modes']) { $found_unknown++; }
+    $is_bl = mapBlacklisted($c['name']) !== null;
+    if ($is_bl) { $found_bl++; } else { $found_new++; if (!$c['modes']) { $found_unknown++; } } // blacklisted maps are shown, but never counted as maps to add
     $maps[] = array(
         'id' => $fid, 'name' => $c['name'], 'modes' => $c['modes'], 'cl' => 8, 'tl' => 20, 'sd' => 0, 'ge' => '0', 'gr' => 800, 'ff' => 0,
         'msg' => $c['long'], 'sr' => 0, 'last' => '2000-01-01', 'bot' => 0, 'img' => mapImageUrl($c['name']), 'hue' => mapHue($c['name']),
-        'am' => $c['modes'], 'found' => true, 'src' => $c['src'],
+        'am' => $c['modes'], 'found' => true, 'src' => $c['src'], 'al' => '', 'bl' => $is_bl, 'src_file' => basename($c['file']),
     );
 }
 
@@ -88,7 +97,7 @@ $board = array(
     'canWrite'  => !empty($cycle_targets),
     'endpoints' => array('stamp' => 'actions/b3/mapconfig-datelastadd.php', 'cycle' => 'actions/mapcycle.php', 'extract' => 'actions/b3/mapconfig-extract.php', 'download' => 'actions/b3/mapconfig-download.php'),
     'dl'        => array('on' => $pk3_ok, 'sources' => (bool) mapDlSources(), 'settings' => $can_setup),
-    'found'     => array('on' => $pk3_ok, 'inConfig' => $in_config, 'new' => $found_new, 'unknown' => $found_unknown, 'fill' => $fill_n, 'files' => count($catalog)),
+    'found'     => array('on' => $pk3_ok, 'inConfig' => $in_config, 'new' => $found_new, 'unknown' => $found_unknown, 'fill' => $fill_n, 'files' => count($catalog), 'blacklisted' => $found_bl),
     'importUrl' => 'actions/b3/mapconfig-import.php',
 );
 
@@ -213,6 +222,7 @@ if (!$db->error) :
     </div>
 </div>
 
+<script>window.MAP_BL_TEXT = <?php echo json_encode(MAP_BLACKLIST_TEXT); ?>;</script>
 <script type="application/json" id="mc-data"><?php echo json_encode($board, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); ?></script>
 
 <?php

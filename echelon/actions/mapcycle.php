@@ -63,6 +63,11 @@ if ($t === 'write') {
     if (strpos($data, "\0") !== false) {
         mcycleJson(false, array('error' => 'The text contains invalid characters.'), 400);
     }
+    // a blacklisted map in a mapcycle is what crashes servers: refuse to write it
+    $bl = mapBlacklistedAmong(array_values(array_unique(mapcycleTextNames($data))));
+    if ($bl) {
+        mcycleJson(false, array('error' => MAP_BLACKLIST_TEXT . ' Take ' . implode(', ', array_slice($bl, 0, 5)) . (count($bl) > 5 ? ' and ' . (count($bl) - 5) . ' more' : '') . ' out of the text, then write it again. Nothing was written.', 'blacklisted' => $bl));
+    }
     $exists = file_exists($file);
     if (!$exists && !is_writable(dirname($file))) {
         mcycleJson(false, array('error' => 'The mapcycle file does not exist and its folder is not writable by the web server (' . $tg['target'] . ').'));

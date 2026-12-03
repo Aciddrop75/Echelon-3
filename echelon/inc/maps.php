@@ -146,6 +146,113 @@ function mapIniBytes($v) {
 }
 
 /**
+ * Read the size of a Targa (.tga) picture from its 18 byte header, or null when it is not one we can read.
+ * (A Targa file has no magic number, so every field of the header is checked.)
+ * @return array|null [width, height]
+ */
+function mapTgaInfo($head) {
+    if (strlen($head) < 18) { return null; }
+    $h = unpack('CidLen/CcmType/Ctype/vcmFirst/vcmLen/CcmBits/vxo/vyo/vw/vh/Cbpp/Cdesc', $head);
+    if (!in_array($h['type'], array(1, 2, 3, 9, 10, 11), true) || $h['cmType'] > 1 || $h['w'] < 1 || $h['h'] < 1) { return null; }
+    $isMap = $h['type'] === 1 || $h['type'] === 9;
+    if ($isMap && ($h['cmType'] !== 1 || $h['bpp'] !== 8 || $h['cmLen'] < 1 || !in_array($h['cmBits'], array(15, 16, 24, 32), true))) { return null; }
+    if (!$isMap && !in_array($h['bpp'], ($h['type'] === 3 || $h['type'] === 11) ? array(8, 16) : array(15, 16, 24, 32), true)) { return null; }
+    return array($h['w'], $h['h']);
+}
+
+/**
+ * Turn the bytes of a Targa picture into a PNG (returned as a string) that every GD build can read.
+ * Handles what Quake 3 / Urban Terror level shots use and then some: 8-bit colour-mapped, 15/16/24/32-bit true
+ * colour and 8/16-bit grey, plain or run-length coded, either way up. The alpha channel is ignored: a level shot
+ * is a plain picture, and many tools write 0 in the alpha bytes.
+ *
+ * @return array [png string|null, error message]
+ */
+function mapTgaToPng($data) {
+    $info = mapTgaInfo(substr($data, 0, 18));
+    if (!$info) { return array(null, 'That file is not a Targa picture this server can read.'); }
+    list($w, $h) = $info;
+    if ($w * $h > 6000000) { return array(null, "That picture is too large to process ({$w}x{$h}). Please resize it to under about 2400 pixels wide and try again."); }
+    $hd = unpack('CidLen/CcmType/Ctype/vcmFirst/vcmLen/CcmBits/vxo/vyo/vw/vh/Cbpp/Cdesc', $data);
+    $type = $hd['type']; $bpp = $hd['bpp']; $rle = $type >= 9;
+    $bytes = (int) (($bpp + 7) >> 3);
+    $pos = 18 + $hd['idLen'];
+
+    // colour map: index => 3 bytes R,G,B
+    $pal = array();
+    $isMap = $type === 1 || $type === 9;
+    if ($hd['cmType'] === 1) {
+        $eb = (int) (($hd['cmBits'] + 7) >> 3);
+        if ($isMap) {
+            for ($i = 0; $i < $hd['cmLen']; $i++) {
+                $e = substr($data, $pos + $i * $eb, $eb);
+                if (strlen($e) < $eb) { return array(null, 'The Targa picture is damaged (its colour table is cut short).'); }
+                $pal[$hd['cmFirst'] + $i] = mapTgaRgb($e, $hd['cmBits']);
+            }
+        }
+        $pos += $hd['cmLen'] * $eb;
+    }
+
+    // pixel bytes: w * h * $bytes, expanded from run-length packets when needed
+    $need = $w * $h * $bytes;
+    if (!$rle) {
+        $raw = substr($data, $pos, $need);
+    } else {
+        $raw = ''; $len = strlen($data); $have = 0;
+        while ($have < $need && $pos < $len) {
+            $c = ord($data[$pos++]);
+            $n = ($c & 0x7F) + 1;
+            if ($c & 0x80) { $px = substr($data, $pos, $bytes); $pos += $bytes; if (strlen($px) < $bytes) { break; } $raw .= str_repeat($px, $n); $have += $n * $bytes; }
+            else           { $chunk = substr($data, $pos, $n * $bytes); $pos += $n * $bytes; $raw .= $chunk; $have += strlen($chunk); }
+        }
+        if (strlen($raw) > $need) { $raw = substr($raw, 0, $need); }
+    }
+    if (strlen($raw) < $need) { return array(null, 'The Targa picture is damaged (the picture data is cut short).'); }
+
+    $topDown = ($hd['desc'] & 0x20) !== 0;
+    $rtl = ($hd['desc'] & 0x10) !== 0;
+    $rowLen = $w * $bytes;
+    $rows = array();
+    for ($y = 0; $y < $h; $y++) {
+        $src = substr($raw, $y * $rowLen, $rowLen);
+        if ($bytes === 3 && !$isMap && $bpp === 24) {
+            $o = $src;
+            for ($i = 0; $i < $rowLen; $i += 3) { $o[$i] = $src[$i + 2]; $o[$i + 2] = $src[$i]; } // BGR -> RGB
+        } elseif ($bytes === 4 && !$isMap) {
+            $o = '';
+            for ($i = 0; $i < $rowLen; $i += 4) { $o .= $src[$i + 2] . $src[$i + 1] . $src[$i]; } // BGRA -> RGB
+        } else {
+            $o = '';
+            for ($i = 0; $i < $rowLen; $i += $bytes) {
+                if ($isMap) { $k = ord($src[$i]); if (!isset($pal[$k])) { return array(null, 'The Targa picture is damaged (a pixel points outside its colour table).'); } $o .= $pal[$k]; }
+                elseif ($type === 3 || $type === 11) { $o .= str_repeat($src[$i], 3); }
+                else { $o .= mapTgaRgb(substr($src, $i, 2), 16); } // 15/16 bit
+            }
+        }
+        if ($rtl) { $o = implode('', array_reverse(str_split($o, 3))); }
+        $rows[$y] = "\0" . $o; // PNG row: filter type 0, then R G B
+    }
+    if (!$topDown) { $rows = array_reverse($rows); }
+    unset($raw);
+
+    $idat = gzcompress(implode('', $rows), 6);
+    unset($rows);
+    if ($idat === false) { return array(null, 'The picture could not be converted.'); }
+    $chunk = function ($type, $body) { return pack('N', strlen($body)) . $type . $body . pack('N', crc32($type . $body)); };
+    return array("\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('NNCCCCC', $w, $h, 8, 2, 0, 0, 0)) . $chunk('IDAT', $idat) . $chunk('IEND', ''), '');
+}
+
+/** One Targa colour (little endian bytes: 15/16 bit 0RRRRRGGGGGBBBBB, or B G R [A]) as 3 bytes R G B */
+function mapTgaRgb($e, $bits) {
+    if ($bits <= 16) {
+        $v = ord($e[0]) | (ord($e[1]) << 8);
+        $r = ($v >> 10) & 31; $g = ($v >> 5) & 31; $b = $v & 31;
+        return chr(($r << 3) | ($r >> 2)) . chr(($g << 3) | ($g >> 2)) . chr(($b << 3) | ($b >> 2));
+    }
+    return $e[2] . $e[1] . $e[0];
+}
+
+/**
  * Validate an uploaded picture and store it as an 800x450 thumbnail (cover-cropped to 16:9).
  *
  * Memory: a decoded image costs about width*height*4 bytes in GD, so a 9000x6000 photo would need
@@ -153,11 +260,13 @@ function mapIniBytes($v) {
  *
  * @return array [bool ok, string message]
  */
-function mapImageSave($tmp_file, $mapname, $client_size = 0) {
+function mapImageSave($tmp_file, $mapname, $client_size = 0, $orig_name = '') {
     if (!is_uploaded_file($tmp_file)) {
         return array(false, 'No file was uploaded.');
     }
-    return mapImageProcess($tmp_file, $mapname, '');
+    // a Targa file cannot be recognised by its mime type, so the name the browser sent decides
+    $hint = strtolower(pathinfo((string) $orig_name, PATHINFO_EXTENSION)) === 'tga' ? 'tga' : '';
+    return mapImageProcess($tmp_file, $mapname, $hint);
 }
 
 /**
@@ -169,27 +278,29 @@ function mapImageProcess($tmp_file, $mapname, $hint = '') {
         return array(false, 'The PHP GD extension is not installed, so images cannot be processed (install php-gd).');
     }
     $size = (int) @filesize($tmp_file);
-    if ($size <= 0 || $size > 8 * 1024 * 1024) {
-        return array(false, 'The image must be smaller than 8 MB.');
+    $loader = '';
+    $mime = '';
+    if ($hint !== 'tga') {
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->file($tmp_file);
+        $known = array('image/jpeg', 'image/png', 'image/gif', 'image/webp');
+        if (!in_array($mime, $known, true) && mapTgaInfo((string) @file_get_contents($tmp_file, false, null, 0, 18))) { $hint = 'tga'; } // a Targa file without the .tga name
+    }
+    $max = ($hint === 'tga') ? 16 * 1048576 : 8 * 1048576; // Targa pictures are not compressed, so they are bigger
+    if ($size <= 0 || $size > $max) {
+        return array(false, 'The image must be smaller than ' . ($max / 1048576) . ' MB.');
     }
 
+    $extra = 0; // memory needed beyond the decoded picture
     if ($hint === 'tga') {
-        // GD reads Targa (PHP 7.4+) but getimagesize() does not: read the size from the 18 byte header
-        if (!function_exists('imagecreatefromtga')) {
-            return array(false, 'Targa (.tga) pictures are not supported by this PHP build.');
-        }
-        $hd = (string) @file_get_contents($tmp_file, false, null, 0, 18);
-        if (strlen($hd) < 18) { return array(false, 'That file is not a readable image.'); }
-        $w = ord($hd[12]) | (ord($hd[13]) << 8);
-        $h = ord($hd[14]) | (ord($hd[15]) << 8);
-        if ($w < 16 || $h < 16) { return array(false, 'That file is not a readable image.'); }
-        $loader = 'imagecreatefromtga';
+        $dim = mapTgaInfo((string) @file_get_contents($tmp_file, false, null, 0, 18));
+        if (!$dim || $dim[0] < 16 || $dim[1] < 16) { return array(false, 'That file is not a readable image.'); }
+        list($w, $h) = $dim;
+        $extra = (int) ($w * $h * 3 * 3) + $size; // the converted rows, the compressed copy and the file itself
     } else {
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($tmp_file);
         $loaders = array('image/jpeg' => 'imagecreatefromjpeg', 'image/png' => 'imagecreatefrompng', 'image/gif' => 'imagecreatefromgif', 'image/webp' => 'imagecreatefromwebp');
         if (!isset($loaders[$mime]) || !function_exists($loaders[$mime])) {
-            return array(false, 'Unsupported image type. Use JPEG, PNG, GIF or WebP.');
+            return array(false, 'Unsupported image type. Use JPEG, PNG, GIF, WebP or TGA.');
         }
         $info = @getimagesize($tmp_file);
         if (!$info || $info[0] < 16 || $info[1] < 16) {
@@ -200,14 +311,25 @@ function mapImageProcess($tmp_file, $mapname, $hint = '') {
     }
 
     $limit = mapIniBytes(ini_get('memory_limit'));
-    $need = (int) ($w * $h * 4 * 1.8) + (800 * 450 * 4) + memory_get_usage(true); // source + working copy + target
+    $need = (int) ($w * $h * 4 * 1.8) + (800 * 450 * 4) + $extra + memory_get_usage(true); // source + working copy + target
     if (($limit > 0 && $need > $limit) || $w * $h > 40000000) {
         return array(false, "That image is too large to process ({$w}x{$h}). Please resize it to under about 4000 pixels wide and try again.");
     }
 
-    $src = @$loader($tmp_file);
-    if (!$src) {
-        return array(false, 'The image could not be decoded.');
+    if ($hint === 'tga') {
+        $src = false;
+        $data = (string) @file_get_contents($tmp_file);
+        list($png, $why) = mapTgaToPng($data);
+        unset($data);
+        if ($png !== null) { $src = @imagecreatefromstring($png); }
+        unset($png);
+        if (!$src && function_exists('imagecreatefromtga')) { $src = @imagecreatefromtga($tmp_file); } // the PHP build's own reader as a second chance
+        if (!$src) { return array(false, $why !== '' ? $why : 'The image could not be decoded.'); }
+    } else {
+        $src = @$loader($tmp_file);
+        if (!$src) {
+            return array(false, 'The image could not be decoded.');
+        }
     }
 
     // cover-crop to 16:9, then scale to at most 800x450
@@ -319,6 +441,75 @@ function mapReadForm() {
     return array($clean, $err);
 }
 
+
+/* ------------------------------------------------------------------------------------------------------
+ * Map blacklist
+ *
+ * Map names that may not be added to Map Config, downloaded, or written into a mapcycle. Kept in the table
+ * ech_map_blacklist and edited under Settings > Maps & World Map. An entry is a map name or a pattern with
+ * * (any characters) and ? (one character), for example ut4_oldmap_* . Matching ignores upper/lower case.
+ * ---------------------------------------------------------------------------------------------------- */
+
+const MAP_BLACKLIST_MAX = 500;
+const MAP_BLACKLIST_TEXT = 'This map is blacklisted on the server(s).';
+
+/** "Maps/UT4_Old.bsp", "ut4_old.pk3" -> "ut4_old" (also used for what is typed into the blacklist) */
+function mapBlacklistNormalize($s) {
+    $s = strtolower(trim((string) $s));
+    $s = preg_replace('#^.*[/\\\\]#', '', $s);
+    return (string) preg_replace('/\.(pk3|bsp|zip)$/', '', $s);
+}
+
+/** A name or pattern that may be kept in the blacklist: letters, digits and _ - . with optional * and ? */
+function mapBlacklistPatternOk($p) {
+    return (bool) preg_match('/^[a-z0-9_.\-*?]{1,60}$/', (string) $p) && strlen(str_replace(array('*', '?'), '', (string) $p)) >= 3;
+}
+
+/** The blacklist as [pattern => note]. Loaded once per request; $reload = true reads it again after a change. */
+function mapBlacklist($reload = false, &$ok = null) {
+    global $dbl;
+    static $list = null, $loaded = true;
+    if ($list === null || $reload) {
+        $rows = (isset($dbl) && $dbl) ? $dbl->getMapBlacklist() : null;
+        $loaded = $rows !== null;
+        $list = array();
+        foreach ((array) $rows as $r) { $list[(string) $r['name']] = (string) $r['note']; }
+    }
+    $ok = $loaded;
+    return $list;
+}
+
+/** The blacklist entry a map name matches, or null when the map is allowed */
+function mapBlacklisted($name) {
+    $n = mapBlacklistNormalize($name);
+    if ($n === '') { return null; }
+    foreach (mapBlacklist() as $p => $note) {
+        $p = (string) $p;
+        if ($p === $n) { return $p; }
+        if (strpbrk($p, '*?') !== false && preg_match('/^' . str_replace(array('\*', '\?'), array('.*', '.'), preg_quote($p, '/')) . '$/D', $n)) { return $p; }
+    }
+    return null;
+}
+
+/** Of these map names, the blacklisted ones (original spelling kept) */
+function mapBlacklistedAmong(array $names) {
+    $out = array();
+    foreach ($names as $n) { if (mapBlacklisted($n) !== null) { $out[] = $n; } }
+    return $out;
+}
+
+/** Map names written in a mapcycle text: the first word of each line outside { } blocks */
+function mapcycleTextNames($text) {
+    $out = array(); $depth = 0;
+    foreach (preg_split('/\r\n|\r|\n/', (string) $text) as $line) {
+        $t = trim($line);
+        if ($depth === 0 && $t !== '' && $t[0] !== '{' && $t[0] !== '}' && strncmp($t, '//', 2) !== 0 && $t[0] !== '#') {
+            $out[] = preg_split('/\s+/', $t, 2)[0];
+        }
+        $depth = max(0, $depth + substr_count($t, '{') - substr_count($t, '}'));
+    }
+    return $out;
+}
 
 /* ------------------------------------------------------------------------------------------------------
  * Pictures from map files (.pk3)
@@ -543,7 +734,7 @@ function mapPk3Extract($pk3, array $wanted, $replace = false) {
     }
     foreach ($best as $slug => $b) {
         $st = $zip->statIndex($b[0]);
-        if (!$st || $st['size'] < 64 || $st['size'] > 8 * 1024 * 1024) { // also stops zip bombs
+        if (!$st || $st['size'] < 64 || $st['size'] > ($b[2] === 'tga' ? 16 : 8) * 1024 * 1024) { // also stops zip bombs
             $res['errors'][] = $wanted[$slug] . ': the picture in ' . basename($pk3) . ' has an unusual size.';
             continue;
         }
@@ -551,7 +742,7 @@ function mapPk3Extract($pk3, array $wanted, $replace = false) {
         $in = $zip->getStream($zip->getNameIndex($b[0]));
         $out = $in ? fopen($tmp, 'wb') : false;
         if (!$in || !$out) { @unlink($tmp); if ($in) { fclose($in); } continue; }
-        stream_copy_to_stream($in, $out, 8 * 1024 * 1024);
+        stream_copy_to_stream($in, $out, ($b[2] === 'tga' ? 16 : 8) * 1024 * 1024);
         fclose($in); fclose($out);
         list($ok, $msg) = mapImageProcess($tmp, $wanted[$slug], $b[2] === 'tga' ? 'tga' : '');
         @unlink($tmp);
@@ -575,17 +766,27 @@ function mapPk3Scan(array $dirs, array $maps, $replace = false) {
     if (!$replace) {
         foreach (mapImageIndex() as $slug => $x) { unset($wanted[$slug]); }
     }
+    // a map named after its .pk3 file (ut4_foo_v2.pk3 holding ut4_foo): its level shot is named after the map inside
+    if ($wanted) {
+        mapPk3Catalog($dirs, $perDir, $alias);
+        foreach ($wanted as $slug => $m) {
+            if (isset($alias[$slug]) && !isset($wanted[mapSlug($alias[$slug]['map'])])) { $wanted[mapSlug($alias[$slug]['map'])] = $m; }
+        }
+    }
     $out = array('saved' => array(), 'missing' => array(), 'errors' => array(), 'files' => 0);
     $files = mapPk3Files($dirs);
     $out['files'] = count($files);
     foreach ($files as $f) {
         if (!$wanted) { break; }
         $r = mapPk3Extract($f, $wanted, $replace);
-        foreach ($r['saved'] as $name) { $out['saved'][] = $name; unset($wanted[mapSlug($name)]); }
+        foreach ($r['saved'] as $name) {
+            $out['saved'][] = $name;
+            foreach (array_keys($wanted, $name, true) as $k) { unset($wanted[$k]); } // every slug that stood for this map
+        }
         $out['errors'] = array_merge($out['errors'], $r['errors']);
         if (count($out['errors']) > 20) { break; }
     }
-    $out['missing'] = array_values($wanted);
+    $out['missing'] = array_values(array_unique($wanted));
     return $out;
 }
 
@@ -631,11 +832,26 @@ function mapcycleCustomTypes() {
     return $out;
 }
 
+/** the most characters the list of custom game types may take (the ech_config.value column holds 500) */
+const MAPCYCLE_CUSTOM_CHARS = 500;
+
+/**
+ * Save the custom game types. Returns [ok, error]: a list that does not fit is refused with a plain message
+ * instead of failing inside the database. A database that still has the old 255 character column is widened
+ * first (the same change the database upgrade makes).
+ */
 function mapcycleCustomStore($list) {
     global $dbl, $config;
     $json = $list ? json_encode($list, JSON_UNESCAPED_UNICODE) : '';
+    if (strlen($json) > MAPCYCLE_CUSTOM_CHARS) {
+        return array(false, 'There is no room for that: the list of custom game types may take ' . MAPCYCLE_CUSTOM_CHARS . ' characters and this would need ' . strlen($json) . '. Use shorter names or short codes, or delete a game type you no longer use.');
+    }
+    if (strlen($json) > $dbl->configValueLimit() && !$dbl->widenConfigValue()) {
+        return array(false, 'Your Echelon database still limits a setting to 255 characters. Run the database upgrade (installer/sql/echelon-upgrade.sql, or the Echelon 3 installer) once, then try again.');
+    }
     $dbl->saveSetting('mc_custom_types', $json);
     $config['cosmos']['mc_custom_types'] = $json;
+    return array(true, '');
 }
 
 /** a clean display name: no tags or control characters, 1-40 characters */
@@ -666,7 +882,8 @@ function mapcycleCustomAdd($label, $codeInput = '') {
     if (isset($list[$code])) { return array('ok' => false, 'error' => 'You already have a game type with the code "' . $code . '".'); }
     if (count($list) >= MAPCYCLE_CUSTOM_MAX) { return array('ok' => false, 'error' => 'That is the most custom game types Echelon keeps (' . MAPCYCLE_CUSTOM_MAX . ').'); }
     $list[$code] = $label;
-    mapcycleCustomStore($list);
+    list($saved, $why) = mapcycleCustomStore($list);
+    if (!$saved) { return array('ok' => false, 'error' => $why); }
     return array('ok' => true, 'code' => $code, 'label' => $label);
 }
 
@@ -677,7 +894,8 @@ function mapcycleCustomRename($code, $label) {
     $label = mapcycleCustomLabel($label);
     if ($label === '') { return array('ok' => false, 'error' => 'Give the game type a name.'); }
     $list[$code] = $label;
-    mapcycleCustomStore($list);
+    list($saved, $why) = mapcycleCustomStore($list);
+    if (!$saved) { return array('ok' => false, 'error' => $why); }
     return array('ok' => true, 'code' => $code, 'label' => $label);
 }
 
@@ -1071,9 +1289,15 @@ function mapReadmeModes($text) {
  * name(lower) => [name, file, modes[], src ('arena'|'readme'|''), long]
  * Game types come from scripts/*.arena (inside the .pk3 files, and loose in <folder>/scripts), and failing that from
  * a readme line inside a map's .pk3. A map with neither is still listed, with no game types.
+ *
+ * $perDir (out): folder => [map name => file], the maps each game folder has.
+ * $alias  (out): a .pk3 that holds exactly one map whose name is not the file's name (ut4_foo_v2.pk3 holding
+ *   maps/ut4_foo.bsp): file name (lower case, without .pk3) => [map => the name inside, file]. The game knows the map
+ *   by the name inside, but the file name is what people and download sites use, so both are accepted as "present".
+ *   The file name is also entered in $perDir, so that folder counts as having it.
  */
-function mapPk3Catalog(array $dirs, &$perDir = null) {
-    $perDir = array();
+function mapPk3Catalog(array $dirs, &$perDir = null, &$alias = null) {
+    $perDir = array(); $alias = array(); $aliasCand = array();
     $cacheFile = rtrim(ECH_ROOT, '/\\') . DIRECTORY_SEPARATOR . 'lib' . DIRECTORY_SEPARATOR . 'map-index.json';
     $cache = is_file($cacheFile) ? json_decode((string) @file_get_contents($cacheFile), true) : array();
     if (!is_array($cache)) { $cache = array(); }
@@ -1117,6 +1341,15 @@ function mapPk3Catalog(array $dirs, &$perDir = null) {
             $perDir[dirname($f)][$k] = $f; // which folder has which map
             if (!isset($cat[$k])) { $cat[$k] = array('name' => $nm, 'file' => $f, 'modes' => array(), 'src' => '', 'long' => '', 'r' => $e['r']); }
         }
+        $base = strtolower((string) preg_replace('/\.pk3$/i', '', basename($f)));
+        if (count($e['n']) === 1 && strtolower($e['n'][0]) !== $base) { $aliasCand[$base][] = array('map' => $e['n'][0], 'file' => $f); } // one per game folder that has such a file
+    }
+    foreach ($aliasCand as $base => $list) {
+        if (isset($cat[$base])) { continue; } // a real map of that name exists: the file name is not an alias then
+        foreach ($list as $a) {
+            $alias[$base] = $a; // the last one wins, as the game does
+            $perDir[dirname($a['file'])][$base] = $a['file'];
+        }
     }
     if ($fresh !== $cache) { @file_put_contents($cacheFile, json_encode($fresh), LOCK_EX); }
     foreach ($dirs as $d) { // loose scripts/*.arena next to the game files override everything
@@ -1138,7 +1371,8 @@ function mapPk3Catalog(array $dirs, &$perDir = null) {
 /** map name (lower case) => pk3 file, for every maps/*.bsp in the folders */
 function mapPk3Index(array $dirs) {
     $map = array();
-    foreach (mapPk3Catalog($dirs) as $k => $c) { $map[$k] = $c['file']; }
+    foreach (mapPk3Catalog($dirs, $per, $alias) as $k => $c) { $map[$k] = $c['file']; }
+    foreach ($alias as $k => $a) { if (!isset($map[$k])) { $map[$k] = $a['file']; } } // a file name that differs from the map inside
     return $map;
 }
 
@@ -1169,15 +1403,79 @@ function mapMissingByFolder(array $names, array $dirs) {
 }
 
 /**
- * Download one map from the configured sources and save it into every game folder that does not have it yet
- * (or only into the folders in $only). It is fetched once and copied. A folder the web server cannot write to,
- * or that already has a file of that name, is skipped with a reason.
- * Returns [ok, error, file, dir (first folder), dirs (all folders saved), failed => [[folder, why]...], tried => [[host, result]...]]
+ * What is inside an existing .pk3 that should hold the map $slug?
+ * state: ok (it holds the map) | other (a readable archive with other maps, not this one) | nobsp (readable, no map at all)
+ *        | damaged (not a readable zip archive) | empty | notfile
+ * why:   a plain sentence for the person ("it is damaged ..."), others: the map names inside, if any
  */
-function mapDownload($name, array $dirs, $only = null) {
-    $res = array('ok' => false, 'error' => '', 'tried' => array(), 'dirs' => array(), 'failed' => array());
+function mapPk3Probe($file, $slug) {
+    $r = array('state' => 'damaged', 'why' => '', 'others' => array());
+    if (!is_file($file)) { $r['state'] = 'notfile'; $r['why'] = 'it is not a file'; return $r; }
+    if ((int) @filesize($file) === 0) { $r['state'] = 'empty'; $r['why'] = 'it is empty (0 bytes), probably from a download that stopped'; return $r; }
+    $z = new ZipArchive();
+    if ($z->open($file, ZipArchive::RDONLY) !== true) { $r['why'] = 'it is damaged (it cannot be read as a map file)'; return $r; }
+    $n = min($z->numFiles, 20000);
+    $bsps = array();
+    for ($i = 0; $i < $n; $i++) {
+        $nm = $z->getNameIndex($i);
+        if ($nm !== false && preg_match('#^maps/([^/]+)\.bsp$#i', $nm, $m)) { $bsps[] = $m[1]; }
+    }
+    $z->close();
+    if (in_array(strtolower($slug), array_map('strtolower', $bsps), true)) { $r['state'] = 'ok'; return $r; }
+    if ($bsps) {
+        $r['state'] = 'other'; $r['others'] = $bsps;
+        $r['why'] = 'it does not contain ' . $slug . ' but ' . (count($bsps) === 1 ? 'a different map (' . $bsps[0] . ')' : count($bsps) . ' other maps (' . implode(', ', array_slice($bsps, 0, 4)) . (count($bsps) > 4 ? ', ...' : '') . ')');
+        return $r;
+    }
+    $r['state'] = 'nobsp';
+    $r['why'] = 'it does not contain the map (maps/' . $slug . '.bsp is missing), so it is damaged or incomplete';
+    return $r;
+}
+
+/**
+ * Put the downloaded file $tmp at $final. With $old (a mapPk3Probe() of the file that is there) the old file is
+ * replaced: the new one is written next to it first and moved into place, so a failure leaves the old file as it was.
+ * An old file that held other maps is kept as <name>.pk3.bak. Returns '' or a sentence saying why not.
+ */
+function mapPk3Place($tmp, $final, $old = null) {
+    if ($old === null) {
+        return @copy($tmp, $final) ? '' : 'the file could not be saved - check the permissions of that folder';
+    }
+    $new = $final . '.new';
+    if (!@copy($tmp, $new)) { @unlink($new); return 'the new file could not be written - check the permissions of that folder'; }
+    if (!empty($old['others'])) {
+        @unlink($final . '.bak');
+        if (!@rename($final, $final . '.bak')) { @unlink($new); return 'the old file could not be moved aside - is the game server using it? Stop the server or close the game and try again'; }
+        if (!@rename($new, $final)) { @rename($final . '.bak', $final); @unlink($new); return 'the new file could not be put in place'; }
+        return '';
+    }
+    if (!@rename($new, $final)) { // Windows will not replace a file that a running game server has open
+        @unlink($new);
+        return 'the old file could not be replaced - is the game server using it? Stop the server or close the game and try again';
+    }
+    return '';
+}
+
+/**
+ * Download one map from the configured sources and save it into every game folder that does not have it yet
+ * (or only into the folders in $only). It is fetched once and copied. A folder the web server cannot write to is
+ * skipped with a reason.
+ *
+ * A folder that already has a file of that name which does not hold the map (damaged, cut short, wrong content) is
+ * not touched unless $overwrite is true: it is listed in "exists" so the person can be asked. With $overwrite the old
+ * file is replaced (see mapPk3Place).
+ *
+ * The map name may be the .pk3 file name rather than the name inside the file: a download that holds exactly one map
+ * is accepted whatever that map is called ("inside"). A blacklisted map is refused, also when it is inside the file.
+ *
+ * Returns [ok, error, file, dir (first folder), dirs (all folders saved), failed => [[folder, why]...],
+ *          exists => [[i (folder number), dir, file, why, others]...], blacklisted?, inside?, tried => [[host, result]...]]
+ */
+function mapDownload($name, array $dirs, $only = null, $overwrite = false) {
+    $res = array('ok' => false, 'error' => '', 'tried' => array(), 'dirs' => array(), 'failed' => array(), 'exists' => array());
     $slug = strtolower((string) $name);
     if (!preg_match('/^[a-z0-9_\-]{1,50}$/', $slug)) { $res['error'] = 'This map name cannot be downloaded (only letters, numbers, _ and - are allowed).'; return $res; }
+    if (mapBlacklisted($slug) !== null) { $res['blacklisted'] = true; $res['error'] = $slug . ': ' . MAP_BLACKLIST_TEXT; return $res; }
     $sources = mapDlSources();
     if (!$sources) { $res['error'] = 'No download site is set up. Add one under Settings > Maps & World Map > Map downloads.'; return $res; }
     if (!class_exists('ZipArchive')) { $res['error'] = 'The PHP zip extension is not installed (install php-zip), so the download cannot be checked.'; return $res; }
@@ -1186,17 +1484,29 @@ function mapDownload($name, array $dirs, $only = null) {
     // which folders get the map
     $per = array();
     mapPk3Catalog($dirs, $per);
-    $targets = array();
-    foreach ($dirs as $d) {
+    $targets = array(); $replace = array();
+    foreach ($dirs as $i => $d) {
         if (is_array($only) && !in_array($d, $only, true)) { continue; }
         if (isset($per[$d][$slug])) { continue; } // that folder has it
         if (!@is_writable($d)) { $res['failed'][] = array($d, 'the web server (' . mapcycleWebUser() . ') may not write there'); continue; }
-        if (file_exists($d . DIRECTORY_SEPARATOR . $slug . '.pk3')) { $res['failed'][] = array($d, $slug . '.pk3 is already there but does not contain the map - check or remove that file'); continue; }
+        $there = $d . DIRECTORY_SEPARATOR . $slug . '.pk3';
+        if (file_exists($there)) {
+            $probe = mapPk3Probe($there, $slug);
+            if ($probe['state'] === 'ok') { continue; } // it is fine after all (the list of files was out of date)
+            if ($probe['state'] === 'notfile') { $res['failed'][] = array($d, $slug . '.pk3 is a folder, not a file - remove or rename it'); continue; }
+            if (!$overwrite) { $res['exists'][] = array('i' => $i, 'dir' => $d, 'file' => $slug . '.pk3', 'why' => $probe['why'], 'others' => $probe['others']); continue; }
+            $replace[$d] = $probe;
+        }
         $targets[] = $d;
     }
     if (!$targets) {
-        $res['error'] = $res['failed'] ? $slug . ' could not be saved: ' . implode('; ', array_map(function ($f) { return $f[0] . ' - ' . $f[1]; }, $res['failed'])) . '.'
-            : $slug . ' is already in ' . (is_array($only) && count($only) !== count($dirs) ? 'the chosen folders.' : 'every game folder.');
+        if ($res['exists']) {
+            $res['needs_overwrite'] = true;
+            $res['error'] = $slug . '.pk3 is already in ' . (count($res['exists']) === 1 ? $res['exists'][0]['dir'] : count($res['exists']) . ' folders') . ', but ' . $res['exists'][0]['why'] . '. It can be replaced with a fresh download.';
+        } else {
+            $res['error'] = $res['failed'] ? $slug . ' could not be saved: ' . implode('; ', array_map(function ($f) { return $f[0] . ' - ' . $f[1]; }, $res['failed'])) . '.'
+                : $slug . ' is already in ' . (is_array($only) && count($only) !== count($dirs) ? 'the chosen folders.' : 'every game folder.');
+        }
         return $res;
     }
 
@@ -1206,23 +1516,39 @@ function mapDownload($name, array $dirs, $only = null) {
         $host = (string) parse_url($url, PHP_URL_HOST);
         $tmp = tempnam(sys_get_temp_dir(), 'mapdl');
         list($ok, $msg) = mapDlFetch($url, $tmp, $max);
+        $inside = '';
         if ($ok) {
             $size = (int) @filesize($tmp);
             $z = new ZipArchive();
             if ($size < 1024 || $z->open($tmp, ZipArchive::RDONLY) !== true) { $ok = false; $msg = 'That is not a map file (not a zip archive).'; }
             else {
-                $has = $z->locateName('maps/' . $slug . '.bsp', ZipArchive::FL_NOCASE) !== false;
+                $bsps = array();
+                $n = min($z->numFiles, 20000);
+                for ($i = 0; $i < $n; $i++) {
+                    $nm = $z->getNameIndex($i);
+                    if ($nm !== false && preg_match('#^maps/([^/]+)\.bsp$#i', $nm, $m)) { $bsps[] = $m[1]; }
+                }
                 $z->close();
-                if (!$has) { $ok = false; $msg = 'The file does not contain the map ' . $slug . '.'; }
+                $low = array_map('strtolower', $bsps);
+                if (in_array($slug, $low, true)) { /* the map is inside under its own name */ }
+                elseif (count($bsps) === 1) { $inside = $bsps[0]; } // the file name is not the map's name: fine, it holds one map
+                else { $ok = false; $msg = 'The file does not contain the map ' . $slug . ($bsps ? ' (it holds ' . count($bsps) . ' other maps).' : '.'); }
+                if ($ok) {
+                    $bad = mapBlacklistedAmong($bsps);
+                    if ($bad) { $ok = false; $res['blacklisted'] = true; $res['bad'] = array_slice($bad, 0, 3); $msg = 'The file contains ' . implode(', ', array_slice($bad, 0, 3)) . ': ' . MAP_BLACKLIST_TEXT; }
+                }
             }
         }
         if ($ok) {
             $first = '';
+            $res['backups'] = array();
             foreach ($targets as $d) {
                 $final = $d . DIRECTORY_SEPARATOR . $slug . '.pk3';
-                if (!@copy($tmp, $final)) { $res['failed'][] = array($d, 'the file could not be saved - check the permissions of that folder'); continue; }
+                $why = mapPk3Place($tmp, $final, $replace[$d] ?? null);
+                if ($why !== '') { $res['failed'][] = array($d, $why); continue; }
                 @chmod($final, 0644);
                 $res['dirs'][] = $d;
+                if (!empty($replace[$d]['others'])) { $res['backups'][] = $final . '.bak'; }
                 if ($first === '') { $first = $final; }
             }
             @unlink($tmp);
@@ -1230,12 +1556,15 @@ function mapDownload($name, array $dirs, $only = null) {
             $res['tried'][] = array($host, $res['dirs'] ? 'ok' : 'could not save');
             if (!$res['dirs']) { $res['error'] = 'Could not save ' . $slug . ' into any folder: ' . implode('; ', array_map(function ($f) { return $f[0] . ' - ' . $f[1]; }, $res['failed'])) . '.'; return $res; }
             $res['ok'] = true; $res['file'] = basename($first); $res['dir'] = $res['dirs'][0]; $res['size'] = $size; $res['host'] = $host;
+            if ($inside !== '') { $res['inside'] = $inside; }
+            $res['replaced'] = array_keys($replace);
             // use the picture inside it for the map tile, if the map has none
-            $res['saved'] = mapPk3Extract($first, array(mapSlug($name) => $name), false)['saved'];
+            $res['saved'] = mapPk3Extract($first, array(mapSlug($inside !== '' ? $inside : $name) => $name), false)['saved'];
             return $res;
         }
         @unlink($tmp);
         $res['tried'][] = array($host, $msg);
+        if (!empty($res['blacklisted'])) { break; } // another site would send the same map
     }
     $why = array();
     foreach ($res['tried'] as $t) { $why[] = $t[0] . ': ' . $t[1]; }

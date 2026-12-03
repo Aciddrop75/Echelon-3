@@ -36,10 +36,22 @@ DROP TABLE IF EXISTS `ech_config`;
 CREATE TABLE `ech_config` (
   `id` smallint(6) NOT NULL AUTO_INCREMENT,
   `name` varchar(25) NOT NULL,
-  `value` varchar(255) NOT NULL,
+  `value` varchar(500) NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `i_config` (`name`,`value`)
+  KEY `i_config` (`name`,`value`(100))
 ) ENGINE=MyISAM AUTO_INCREMENT=17 DEFAULT CHARSET=latin1;
+
+-- ----------------------------
+-- Table structure for ech_map_blacklist (maps that may not be added to Map Config or downloaded)
+-- ----------------------------
+DROP TABLE IF EXISTS `ech_map_blacklist`;
+CREATE TABLE `ech_map_blacklist` (
+  `name` varchar(60) NOT NULL,
+  `note` varchar(120) NOT NULL DEFAULT '',
+  `added_by` int(11) NOT NULL DEFAULT 0,
+  `added_at` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`name`)
+) ENGINE=MyISAM DEFAULT CHARSET=latin1;
 
 -- ----------------------------
 -- Table structure for ech_games

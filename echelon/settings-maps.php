@@ -43,6 +43,10 @@ $dl_writable = $dirs_now && mapDlTargetDir($dirs_now) !== '';
 $dl_readonly = array();
 foreach ($folders_now as $f) { if ($f['readable'] && !$f['writable']) { $dl_readonly[] = $f['path']; } }
 
+$bl_list = mapBlacklist(false, $bl_ok);
+$bl_text = '';
+foreach ($bl_list as $bn => $bnote) { $bl_text .= $bn . ($bnote !== '' ? '   # ' . $bnote : '') . "\n"; }
+
 $mcf_slots = mapcycleOverview($mapcycleFile);
 $mcf_dir_ok = is_dir(mapcycleDir()) ? is_writable(mapcycleDir()) : is_writable(rtrim(ECH_ROOT, '/\\'));
 $can_link = function_exists('symlink');
@@ -144,12 +148,30 @@ require 'inc/header.php';
         <?php elseif (!$dirs_now) : ?>
             <div class="alert alert-info mt-3 mb-0">Add a game folder in section 1 first: that is where downloaded maps are saved.</div>
         <?php endif; ?>
-        <p class="text-muted mt-3 mb-0" style="font-size:12.5px">Echelon only downloads maps listed in Map Config, only over http(s), refuses addresses that point at this computer unless you allow them above, checks that the file really is a map and never replaces a file that is already there. Only download from sites you trust, and respect the map authors' licences.</p>
+        <p class="text-muted mt-3 mb-0" style="font-size:12.5px">Echelon only downloads maps listed in Map Config, only over http(s), refuses addresses that point at this computer unless you allow them above, checks that the file really is a map and never replaces a file that is already there unless you confirm it first (a damaged or incomplete file). Only download from sites you trust, and respect the map authors' licences.</p>
+    </div>
+</section>
+
+<section class="card" id="map-blacklist">
+    <div class="card-header"><h5>3. Map blacklist <small class="ml-2">maps that must never be added, downloaded or put in a mapcycle</small></h5></div>
+    <div class="card-body">
+        <p>Some old or removed maps crash a game server, for example when bots are switched on. List them here, one per line. A blacklisted map cannot be added to Map Config, imported from your game files, downloaded or written into a mapcycle: Echelon shows a popup saying <em><?php echo $e(MAP_BLACKLIST_TEXT); ?></em> instead.</p>
+
+        <div class="field">
+            <label for="sm-bl-list">Blacklisted maps</label>
+            <textarea class="form-control" id="sm-bl-list" rows="7" spellcheck="false" placeholder="ut4_oldmap_beta1&#10;ut4_crashy   # crashes the server when bots are on&#10;ut4_oldpack_*"><?php echo $e($bl_text); ?></textarea>
+            <small class="form-hint text-muted">The map name, as the game knows it (the name of its <code>.bsp</code> file), not case sensitive. Use <code>*</code> for any characters and <code>?</code> for one, for example <code>ut4_oldpack_*</code> covers every map that starts with that. Add a note after <code>#</code> to remember why. A map that is already in Map Config or in your game files is not removed: it is shown with a BLACKLISTED mark so you can delete it yourself.</small>
+        </div>
+        <div class="d-flex flex-wrap align-items-center" style="gap:10px">
+            <button type="button" class="btn btn-primary" id="sm-bl-save"><i class="fas fa-ban mr-1"></i> Save blacklist</button>
+            <span class="text-muted" id="sm-bl-msg" style="font-size:13px"><?php echo count($bl_list) ? count($bl_list) . ' entr' . (count($bl_list) === 1 ? 'y' : 'ies') . ' saved.' : 'Nothing is blacklisted.'; ?></span>
+        </div>
+        <?php if (!$bl_ok) : ?><div class="alert alert-warning mt-3 mb-0">The blacklist table could not be read or created in the Echelon database. Run the database upgrade (<code>installer/sql/echelon-upgrade.sql</code>) and reload this page.</div><?php endif; ?>
     </div>
 </section>
 
 <section class="card" id="mapcycle-files">
-    <div class="card-header"><h5>3. Mapcycle files <small class="ml-2">where Map Config writes the cycle</small></h5></div>
+    <div class="card-header"><h5>4. Mapcycle files <small class="ml-2">where Map Config writes the cycle</small></h5></div>
     <div class="card-body">
         <p>Choose the real mapcycle file of your game server for each game type. Echelon keeps a link to it in its own <code>mapcycle</code> folder and reads and writes the real file through that link, so the file stays where the game server expects it. The <em>All game types</em> row is used when you have only one mapcycle.</p>
         <?php if (!$mcf_dir_ok) : ?><div class="alert alert-warning">Echelon cannot create its <code>mapcycle</code> folder. Make the Echelon folder writable for the web server user (<?php echo $e(mapcycleWebUser()); ?>), or create a folder named <code>mapcycle</code> in it yourself and give that user write access.</div><?php endif; ?>
@@ -192,7 +214,7 @@ require 'inc/header.php';
 <script type="application/json" id="mcf-data"><?php echo json_encode($mcf_slots, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?></script>
 
 <section class="card">
-    <div class="card-header"><h5>4. World map <small class="ml-2">player locations</small></h5></div>
+    <div class="card-header"><h5>5. World map <small class="ml-2">player locations</small></h5></div>
     <div class="card-body">
         <p>The World Map uses <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> with <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> maps. Choose where it should look up each player's location:</p>
 
@@ -277,7 +299,7 @@ require 'inc/header.php';
 </section>
 
 <section class="card">
-    <div class="card-header"><h5>5. Map style <small class="ml-2">how the World Map looks</small></h5></div>
+    <div class="card-header"><h5>6. Map style <small class="ml-2">how the World Map looks</small></h5></div>
     <div class="card-body">
         <p>Pick the style new visitors see. The pictures below are loaded live from each provider, so your browser needs internet access to see them.</p>
         <div class="sm-styles" id="sm-styles">

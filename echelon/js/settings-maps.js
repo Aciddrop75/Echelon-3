@@ -149,6 +149,20 @@
         post('actions/settings-maps.php', { t: 'geo_remove' }).then(function (r) { if (r.ok) { showStatus(r.status); gmsg.textContent = 'Removed.'; } });
     });
 
+    /* ---- map blacklist ---- */
+    var blSave = $('sm-bl-save');
+    if (blSave) {
+        var blMsg = $('sm-bl-msg');
+        blSave.addEventListener('click', function () {
+            blMsg.textContent = 'Saving\u2026';
+            blSave.disabled = true;
+            post('actions/settings-maps.php', { t: 'bl_save', list: $('sm-bl-list').value }).then(function (r) {
+                blSave.disabled = false;
+                blMsg.innerHTML = r.ok ? '<i class="fas fa-check-circle text-success"></i> Saved (' + (r.count ? r.count + ' entr' + (r.count === 1 ? 'y' : 'ies') : 'nothing is blacklisted') + ').' : '<span class="text-danger">' + esc(r.error || 'Could not save.') + '</span>';
+            }).catch(function () { blSave.disabled = false; blMsg.textContent = 'Could not reach the server.'; });
+        });
+    }
+
     /* ---- map downloads ---- */
     var dlSave = $('sm-dl-save');
     if (dlSave) {
