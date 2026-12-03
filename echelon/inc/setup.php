@@ -40,6 +40,7 @@ $limit_rows = $config['cosmos']['limit_rows'];
 $allow_ie = $config['cosmos']['allow_ie'];
 $min_pw_len = $config['cosmos']['min_pw_len'];
 $https_enabled = $config['cosmos']['https'];
+$allow_registration = $config['cosmos']['allow_registration'] ?? 1; // 0 disables self-registration (keys only), 1 allows it
 $key_expire = $config['cosmos']['user_key_expire']; // This var says how long it takes for a user creation key to expire
 $tformat = $config['cosmos']['time_format'];
 $time_zone = $config['cosmos']['time_zone'];

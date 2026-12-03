@@ -32,6 +32,7 @@ $f_email_footer = cleanvar(filter_input(INPUT_POST, 'email_footer'));
 $f_newsfeed = filter_input(INPUT_POST, 'newsfeed');
 $f_pw_req_level = cleanvar(filter_input(INPUT_POST, 'pw_req_level'));
 $f_pw_req_level_group = cleanvar(filter_input(INPUT_POST, 'pw_req_level_group'));
+$f_allow_registration = cleanvar(filter_input(INPUT_POST, 'allow_registration'));
 
 // Verify Password
 $password = filter_input(INPUT_POST, 'password'); // do not clean passwords
@@ -56,6 +57,13 @@ if($f_pw_req_level == 'on') {
 }
 else {
     $f_pw_req_level = 0;
+}
+	
+if($f_allow_registration == 'on') {
+    $f_allow_registration = 1;
+}
+else {
+    $f_allow_registration = 0;
 }
 	
 ## Check for empty vars ##
@@ -95,6 +103,7 @@ $sent_settings = array(
     'admin_name' => $f_admin_name,
     'https' => $f_https,
     'allow_ie' => $f_allow_ie,
+    'allow_registration' => $f_allow_registration,
     'time_format' => $f_time_format,
     'time_zone' => $f_time_zone,    
     'email_header' => $f_email_header,
@@ -123,7 +132,7 @@ endforeach;
 
 ## Update DB ##
 foreach($updates as $key => $value) :
-    if($key == 'limit_rows' || $key == 'min_pw_len' || $key == 'user_key_expire' || $key == 'pw_req_level') {
+    if($key == 'limit_rows' || $key == 'min_pw_len' || $key == 'user_key_expire' || $key == 'pw_req_level' || $key == 'allow_registration') {
         $value_type = 'i';
     }
     else {

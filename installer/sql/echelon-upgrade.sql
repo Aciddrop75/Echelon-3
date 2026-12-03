@@ -46,7 +46,12 @@ UPDATE ech_groups SET premissions = CONCAT(premissions, ',', (SELECT id FROM ech
 UPDATE ech_groups SET premissions = CONCAT(premissions, ',', (SELECT id FROM ech_permissions WHERE name = 'server_action'))
  WHERE @first AND name = 'siteadmin' AND NOT FIND_IN_SET((SELECT id FROM ech_permissions WHERE name = 'server_action'), premissions);
 
--- 5. Record the schema version (also used by the installer to see what it is dealing with)
+-- 5. New: allow_registration setting (self-registration toggle, defaults to 1 = enabled).
+--    Inserted only if missing so an existing site that has already set it is never changed.
+INSERT INTO ech_config (name, value)
+SELECT 'allow_registration', '1' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'allow_registration');
+
+-- 6. Record the schema version (also used by the installer to see what it is dealing with)
 INSERT INTO ech_config (name, value)
 SELECT 'schema_version', '3.0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'schema_version');
 UPDATE ech_config SET value = '3.0' WHERE name = 'schema_version';

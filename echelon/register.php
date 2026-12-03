@@ -9,6 +9,11 @@ if($mem->loggedIn()) { // if logged don't allow the user to register
 	sendHome(); // send to the index/home page
 }
 
+if(!$allow_registration) { // if the admin has disabled registration
+	set_error('Registration is currently disabled, please contact the site admin.');
+	sendHome(); // send to the index/home page
+}
+
 
 if(!isset($_REQUEST['key'])) { 
 	// if key does not exists
