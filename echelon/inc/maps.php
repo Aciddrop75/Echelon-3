@@ -1007,7 +1007,7 @@ function mapcycleLink($slot, $realInput) {
         $hint = !function_exists('symlink')
             ? 'Remove symlink from disable_functions in php.ini and restart the web server.'
             : (DIRECTORY_SEPARATOR === '\\'
-            ? 'On Windows the web server needs the "Create symbolic links" right (or Windows Developer Mode switched on); see INSTALL-WINDOWS.md.'
+            ? 'On Windows the web server needs the "Create symbolic links" right (or Windows Developer Mode switched on); see docs/INSTALL.md (Windows notes).'
             : 'Check that the web server user (' . mapcycleWebUser() . ') can write to ' . $dir . ' (for example: sudo chown ' . mapcycleWebUser() . ' ' . $dir . ').');
         return array('ok' => false, 'error' => 'The symbolic link could not be created in the mapcycle folder' . ($err !== '' && function_exists('symlink') ? ' (' . $err . ')' : '') . '. ' . $hint);
     }

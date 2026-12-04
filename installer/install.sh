@@ -9,7 +9,7 @@
 #  * No Echelon installed yet?  It sets up a new one (files + database tables).
 #
 #  Run it as root (sudo ./install.sh) so file owners and permissions can be set.
-#  Windows has no script: follow INSTALL-WINDOWS.md.
+#  Windows has no script: follow docs/INSTALL.md (new install) or docs/UPDATE.md (upgrade).
 # ============================================================================
 set -Eeuo pipefail
 
@@ -103,7 +103,7 @@ done
 if grep -qx curl <<< "$MODS" || [ "$(php -r 'echo ini_get("allow_url_fopen");')" = 1 ]; then ok "Downloads possible (curl or allow_url_fopen) - needed for the optional GeoLite2 setup"; else warn "Neither curl nor allow_url_fopen is available: the GeoLite2 download in Settings will not work."; fi
 
 # e-mail: Echelon sends through an SMTP server (inc/config.php) or, when none is set, through the server's mail program
-if command -v sendmail >/dev/null 2>&1 || [ -x /usr/sbin/sendmail ]; then ok "A mail program (sendmail/Postfix) is installed - PHP mail() can work"; else warn "No sendmail/Postfix on this server. E-mail will only work after you fill in the SMTP block in inc/config.php (see INSTALL-LINUX.md, 'E-mail')."; fi
+if command -v sendmail >/dev/null 2>&1 || [ -x /usr/sbin/sendmail ]; then ok "A mail program (sendmail/Postfix) is installed - PHP mail() can work"; else warn "No sendmail/Postfix on this server. E-mail will only work after you fill in the SMTP block in inc/config.php (see docs/INSTALL.md, section 'E-mail')."; fi
 
 if [ "$(id -u)" -eq 0 ]; then ok "Running as root"; else warn "Not running as root: file owners cannot be changed. Use sudo if Echelon's files belong to the web server."; fi
 
@@ -155,7 +155,7 @@ if [ "$MODE" = upgrade ]; then
     DB_HOST="$CFG_HOST"; DB_USER="$CFG_USER"; DB_PASS="$CFG_PASS"; DB_NAME="$CFG_DB"
 else
     say "  Nothing installed in $TARGET - this will be a NEW installation."
-    say "  Create the database and user first (see INSTALL-LINUX.md, step 1), then enter them here."
+    say "  Create the database and user first (see docs/INSTALL.md, 'Create the database'), then enter them here."
     ask DB_HOST "Database host" "localhost"
     ask DB_NAME "Database name" "echelon"
     ask DB_USER "Database user" "echelon"

@@ -149,13 +149,13 @@
             ## Add user to the database
             $result = $dbl->addUser('admin', 'Admin', $email, $pass_hash, $user_salt, 2, 1);
             if(!$result) {
-                sendBack('Their was a problem adding the admin user to the admin tables, please check the users table exists in your Echelon database');
+                sendBack('There was a problem adding the admin user to the admin tables, please check the users table exists in your Echelon database');
             }
                     
             ## Send the admin their email ##
             $body = '<html><body>';
             $body .= '<h2>Echelon Admin User Information</h2>';
-            $body .= 'This is the admin user login informtion.<br />';
+            $body .= 'This is the admin user login information.<br />';
             $body .= 'Username: <b>admin</b><br />';	
             $body .= 'Password: <b>' . $user_pw . "</b><br />";
             $body .= 'If you have not already, please entirely remove the install folder from Echelon (/echelon/install/).<br />';
@@ -164,14 +164,18 @@
             $body .= '</body></html>';
 
             // send email (no SMTP settings exist yet at install time, so this uses the server's mail program)
-            if(!echSendMail($email, 'Echelon Admin User Setup', $body, $mail_err)) {
+            $mailed = echSendMail($email, 'Echelon Admin User Setup', $body, $mail_err);
+            $_SESSION['install_mailed'] = $mailed ? 1 : 0;
+            if($mailed) {
+                set_good('This is your username: admin and your password is: ' . $user_pw);
+            } else {
                 // the mail could not be sent: show the login on screen instead so nobody is locked out
-                sendback('The login e-mail could not be sent (' . $mail_err . '). WRITE THIS DOWN - username: admin and password: '.$user_pw.' (then set up e-mail in inc/config.php).');
+                set_warning('The login e-mail could not be sent (' . $mail_err . '). WRITE THIS DOWN - username: admin and password: ' . $user_pw . ' (then set up e-mail in inc/config.php).');
             }
 
-            ## Done ##
-            send('index.php?t=done'); // send to a thankyou done page that explains what next
-            sendback('This is your username: admin and your password is: '.$user_pw); //jankiest way of doing it, but should work 
+            ## Done: the "installed" page shows the login once ##
+            send('index.php?t=done');
+            exit;
 
 	endif; // end install
 ?>
@@ -201,6 +205,8 @@
 
                     <div class="msg success"><h2>Echelon is Installed</h2></div>
 
+                    <?php errors(); ?>
+
                     <div id="ilists">
 
                         <div class="ilist">
@@ -208,7 +214,11 @@
                             <ul>
                                 <li>The database information you provided was correct</li>
                                 <li>Your config file was written</li>
+                                <?php if(!empty($_SESSION['install_mailed'])) : ?>
                                 <li>An email was sent, to the email address you supplied, with the user information for your Echelon 'Admin' account</li>
+                                <?php else : ?>
+                                <li>The e-mail with the login could not be sent: the login is shown above instead. Write it down now, it is not shown again.</li>
+                                <?php endif; unset($_SESSION['install_mailed']); ?>
                             </ul>
                         </div>
 

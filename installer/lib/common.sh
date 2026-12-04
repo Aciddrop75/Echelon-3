@@ -39,7 +39,7 @@ ask_secret() {
 confirm() {
     local q="$1" def="${2:-y}" ans hint="[Y/n]"
     [ "$def" = n ] && hint="[y/N]"
-    if [ "$ASSUME_YES" = 1 ]; then [ "$def" = y ]; return; fi
+    if [ "$ASSUME_YES" = 1 ] || [ "${CHECK_ONLY:-0}" = 1 ]; then [ "$def" = y ]; return; fi
     [ -t 0 ] || die "No terminal to ask \"$q\" on. Use --yes to accept the defaults."
     read -r -p "  $q $hint " ans
     ans="${ans:-$def}"

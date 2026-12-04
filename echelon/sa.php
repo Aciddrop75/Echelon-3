@@ -1,6 +1,6 @@
 <?php
 $page = "sa";
-$page_title = "Site Adminisration";
+$page_title = "Site Administration";
 $auth_name = 'siteadmin';
 $b3_conn = true; // this page needs to connect to the B3 database
 $pagination = false; // this page requires the pagination part of the footer
