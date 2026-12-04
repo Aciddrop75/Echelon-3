@@ -19,6 +19,16 @@ if(filter_input(INPUT_POST, 't') == 'del') : // delete user
         ifTokenBad('Delete Echelon User');
     }
 
+    if((int) $id === (int) $mem->id) {
+        sendBack('You cannot delete your own account.');
+    }
+
+    // a user who is more powerful than you are can not be deleted by you
+    $target = $dbl->getUserDetailsEdit((int) $id);
+    if($target === false || !canAssignGroup($dbl, (int) $target[3])) {
+        sendBack('You can only delete users whose group has no more permissions than your own.');
+    }
+
     $result = $dbl->delUser($id);
     if($result) {
         sendGood('User has been deleted');
@@ -53,11 +63,26 @@ elseif(filter_input(INPUT_POST, 'ad-edit-user')): // admin edit user
         ifTokenBad('Edit Echelon User');
     }
 
-//echlog("debug", "User-Edit " . $id . ', ' . $username . ', ' . $display . ', ' . $email . ', ' . $group . ', ' . $resetpassword);
-    $result = $dbl->editUser($id, $username, $display, $email, $group, $resetpassword);
+    // nobody can lift an account above their own level, change their own group, or edit someone more powerful
+    $target = $dbl->getUserDetailsEdit((int) $id);
+    if($target === false) {
+        sendBack('That user does not exist.');
+    }
+    if(!ctype_digit((string) $group) || !canAssignGroup($dbl, (int) $group) || !canAssignGroup($dbl, (int) $target[3])) {
+        sendBack('You can only work with groups that have no more permissions than your own.');
+    }
+    if((int) $id === (int) $mem->id && (int) $group !== (int) $target[3]) {
+        sendBack('You cannot change the group of your own account.');
+    }
+
+    $temp_pw = null;
+    $result = $dbl->editUser($id, $username, $display, $email, $group, $resetpassword, $temp_pw);
 
     if($result) {
-        sendGood($display."'s information has been updated.");
+        if($temp_pw !== null) { // shown once: it is not stored anywhere in clear text
+            sendGood(echClean($display)."'s information has been updated. The new temporary password is <code>".htmlspecialchars($temp_pw, ENT_QUOTES)."</code> - give it to the user now, it is not shown again. They should change it under My Account.");
+        }
+        sendGood(echClean($display)."'s information has been updated.");
     }
     else {
         sendBack('There is a problem. The user information has not been changed.');

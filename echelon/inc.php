@@ -75,6 +75,11 @@ if(!$no_plugins_active) : // if there are any registered plugins with this game
 
     foreach($config['game']['plugins'] as $plugin) : // foreach plugin there is 
 
+        // a plugin is a class name: letters, numbers and underscores only (it is looked up as a class and a folder)
+        if(!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', (string) $plugin)) {
+            continue;
+        }
+
         // file = root to www path + echelon path + path to plugin from echelon path
         $file = ECH_ROOT.'lib/plugins/'.basename($plugin).'/class.php'; // absolute path - needed because this page is include in all levels of this site
 
@@ -84,7 +89,7 @@ if(!$no_plugins_active) : // if there are any registered plugins with this game
             //$plugin::getInstance(); // create a new instance of the plugin (whatever, eg. xlrstats) plugin
         else :
             if($mem->reqLevel('manage_settings')) { // only show the error to does who can fix it
-                set_error('Unable to include the plugin file for the plugin '. $plugin .'<br /> In the directory: '. $file);
+                set_error('Unable to include the plugin file for the plugin '. htmlspecialchars($plugin, ENT_QUOTES) .'<br /> In the directory: '. htmlspecialchars($file, ENT_QUOTES));
             }
         endif;
 

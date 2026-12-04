@@ -37,15 +37,15 @@ sudo ./install.sh --check   # only looks, changes nothing
 sudo ./install.sh           # asks only what it cannot find out itself
 ```
 
-**Windows** (XAMPP, WAMP or IIS): follow [installer/INSTALL-WINDOWS.md](installer/INSTALL-WINDOWS.md).
+**Windows** (XAMPP, WAMP or IIS): follow [docs/INSTALL.md](docs/INSTALL.md) (new install) or [docs/UPDATE.md](docs/UPDATE.md) (upgrade).
 
-Upgrading is safe to try: your old files and database are saved first, and going back is one command on Linux (`sudo <backup folder>/revert.sh`) or the "Going back" section of the Windows guide.
+Upgrading is safe to try: your old files and database are saved first, and going back is one command on Linux (`sudo <backup folder>/revert.sh`) or the "Going back" section of [docs/UPDATE.md](docs/UPDATE.md) on Windows.
 
 ## Requirements
 
 * PHP **8.1 or newer** with `mysqli`, `gd`, `zip`, `fileinfo`, `mbstring`; `curl` for the optional map downloads
 * MySQL 5.7+ or MariaDB 10.3+
-* Apache (`.htaccess` included), nginx (rules in the Linux guide) or IIS (`web.config` included)
+* Apache (`.htaccess` included), nginx (rules in [docs/INSTALL.md](docs/INSTALL.md)) or IIS (`web.config` included)
 * A browser with internet access, so the world map can load map tiles
 
 ## Repository layout

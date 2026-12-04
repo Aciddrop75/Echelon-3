@@ -87,7 +87,7 @@
                 if (e.lengthComputable) { bar.hidden = false; bar.firstElementChild.style.width = Math.round(e.loaded / e.total * 100) + '%'; }
             };
             x.onload = function () {
-                var r; try { r = JSON.parse(x.responseText); } catch (e) { r = { ok: false, error: 'Unexpected answer from the server (HTTP ' + x.status + ').' }; }
+                var r; try { r = JSON.parse(x.responseText); } catch { r = { ok: false, error: 'Unexpected answer from the server (HTTP ' + x.status + ').' }; }
                 resolve(r);
             };
             x.onerror = function () { resolve({ ok: false, error: 'Could not reach the server.' }); };

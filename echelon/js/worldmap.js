@@ -9,8 +9,8 @@
 
     /* ---- remembered choice (per browser); the administrator's default applies until someone picks ---- */
     var KEY = 'ech-map-style';
-    function saved() { try { return window.localStorage.getItem(KEY); } catch (e) { return null; } }
-    function remember(id) { try { window.localStorage.setItem(KEY, id); } catch (e) { /* private mode: fine */ } }
+    function saved() { try { return window.localStorage.getItem(KEY); } catch { return null; } }
+    function remember(id) { try { window.localStorage.setItem(KEY, id); } catch { /* private mode: fine */ } }
     function byId(id) { for (var i = 0; i < styles.length; i++) { if (styles[i].id === id) { return styles[i]; } } return null; }
 
     var startId = data.style;
@@ -19,7 +19,7 @@
 
     var map = L.map(el, { worldCopyJump: true, minZoom: 2, maxZoom: 18, zoomSnap: 0.5 });
 
-    var failed = 0, warn = null, activeHost = '';
+    var failed = 0, warn = null;
     function hostOf(u) { var m = /^https?:\/\/([^\/{]+)/.exec(u); return m ? m[1].replace(/^\{s\}\./, '') : 'the map server'; }
 
     var layers = {}, firstLayer = null;

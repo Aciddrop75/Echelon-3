@@ -195,12 +195,6 @@ class DB_B3 {
         return $groups;
     }
 
-    function getB3GroupsLevel() {
-        $res = $this->mysql->query("SELECT id FROM usergroups ORDER BY id ASC");
-        $groups = array_column($res->fetch_all(MYSQLI_ASSOC), 'id');
-        $res->free();
-        return $groups;
-    }
 
     /**
      * insert a penalty into the penalty table in the B3 DB

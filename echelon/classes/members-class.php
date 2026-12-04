@@ -98,11 +98,11 @@ class member {
             return 'The password you supplied is not strong enough, a password must be longer than '. $min_pw_len .' character and should follow this <a href="http://echelon.bigbrotherbot.net/pw/" title="Echelon Password Policy">policy</a>.';
         }
 
-        // generate a new salt for the user
+        // a new salt is still stored (the column is required and old-format passwords use it); the password itself
+        // is saved as a bcrypt hash that carries its own random salt
         $salt_new = genSalt();
 
-        // find the hash of the supplied password and the new salt
-        $password_hash = genPW($password, $salt_new);
+        $password_hash = hashNewPassword($password);
 
         // update the user with new password and new salt
         $results_pw = $dbl->editMePW($password_hash, $salt_new, $user_id);
@@ -153,19 +153,21 @@ class member {
     function reAuthUser($password, $dbl) {
 
         // Check to see if this person is real
-        $salt = $dbl->getUserSaltById($this->id);
+        $creds = $dbl->getUserCredsById($this->id);
 
-        if($salt == false) { // only returns false if no salt found, ie. user does not exist
+        if($creds == false) { // only returns false if no user found, ie. user does not exist
             sendBack('There is a problem, you do not seem to exist!');
         }
 
-        $hash_pw = genPW($password, $salt); // hash the inputted pw with the returned salt
-
         // Check to see that the supplied password is correct
-        $validate = $dbl->validateUserRequest($this->id, $hash_pw);
-        if(!$validate) {
+        if(!verifyPassword($password, $creds['password'], $creds['salt'])) {
             hack(1); // add one to hack counter to stop brute force
             sendBack('You have supplied an incorrect current password');
+        }
+
+        // an old-format password that was just typed correctly can be moved to the current format
+        if(passwordNeedsUpgrade($creds['password'])) {
+            $dbl->editMePW(hashNewPassword($password), $creds['salt'], $this->id);
         }
 
     }

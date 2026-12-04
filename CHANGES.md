@@ -3,13 +3,14 @@
 *Echelon 3 upgrades by Aciddrop ([@Aciddrop75](https://github.com/Aciddrop75)), built on Echelon 2 by miltann, dkman123 and contributors.*
 
 ## Releases
+* **v3.2** - security hardening and clean-up (details under "Security hardening in v3.2" below), and new install and update guides with screenshots (`docs/INSTALL.md`, `docs/UPDATE.md`, also as PDF). The database upgrade script must be run once (the installer does it); the schema version is now 3.2. After upgrading, passwords are upgraded to bcrypt as people sign in; read the note about going back in `docs/UPDATE.md`.
 * **v3.1** - the *Allow registration* switch (contributed by ForeverNight), the GNU GPL v3 licence, and Map Config: a damaged map file can be replaced after a prompt, a `.pk3` whose file name differs from its map no longer makes a second entry, a map blacklist, TGA pictures, and room for 500 characters of custom game types (details under "Damaged map files, renamed files, blacklist, TGA" below). The database upgrade script must be run once (the installer does it); the schema version is now 3.1.
 * **v3.0** - the first Echelon 3 release.
 
 **Requires:** PHP 8.1 or newer (tested on 8.3) with `mysqli`, `gd` and `zip` (map pictures), `fileinfo`, and `curl` or `allow_url_fopen` (GeoLite2 download); MySQL 5.7+/MariaDB 10.3+.
 
 ## Installing
-Use the installer: `installer/install.sh` on Linux (backs up files and database, installs cleanly, keeps your settings, rolls back if it fails; `installer/revert.sh` goes back), or follow `installer/INSTALL-WINDOWS.md` by hand. Your old `inc/config.php` keeps working as it is. Database changes live in one script that is safe to run again: `installer/sql/echelon-upgrade.sql` (it replaces the old `echelon-2.3.x-*.sql` files, which are kept in `installer/sql/legacy/`; those hard-coded the database name `echelon`). The B3 `mapconfig` table is used exactly as before.
+Use the installer: `installer/install.sh` on Linux (backs up files and database, installs cleanly, keeps your settings, rolls back if it fails; `installer/revert.sh` goes back), or follow Part B of the guides by hand on Windows. The guides, with screenshots and links, are `docs/INSTALL.md` (new install) and `docs/UPDATE.md` (upgrade), each also as a PDF. Your old `inc/config.php` keeps working as it is. Database changes live in one script that is safe to run again: `installer/sql/echelon-upgrade.sql` (it replaces the old `echelon-2.3.x-*.sql` files, which are kept in `installer/sql/legacy/`; those hard-coded the database name `echelon`). The B3 `mapconfig` table is used exactly as before.
 
 Optional constants for `inc/config.php` are listed in `inc/config_sample.php` (`ECH_DEBUG`, `ECH_LOG`, `B3_DB_CHARSET`, `MAP_PK3_DIR` as a fallback, `ECH_UPDATE_URL`).
 
@@ -18,6 +19,15 @@ The version number now lives in the code (`ECH_VERSION` in `inc/defaults.php`), 
 
 ## Installer fixes
 The browser installer's form never submitted (it looked for `t=install` in POST data but sends it in the address); fixed. It also refuses to run again on a site that is already installed, and the upgrade installer does not leave the `install/` folder behind. An IIS `web.config` is included next to the Apache `.htaccess` files.
+
+## Security hardening in v3.2
+- **Sign-in**: passwords are stored as bcrypt. Old SHA-256 hashes keep working and are upgraded the first time their owner signs in. Failed sign-ins are counted per address in the new table `ech_login_fail` (8 in 15 minutes pauses that address). The session id is renewed on sign-in, and an unknown user name takes as long as a wrong password.
+- **Visitor address**: it no longer comes from headers the visitor can write. `X-Forwarded-For` is read only from a trusted proxy; set `ECH_TRUSTED_PROXIES` when Cloudflare or another public proxy sits in front. `ECH_BASE_URL` pins the address used in e-mailed links.
+- **Admin password reset**: it creates a random password and shows it once (it used to set a fixed, publicly known one).
+- **Permissions**: nobody can give an account, a new user or a group more permissions than they hold, change their own group, delete themselves, or edit or delete a more powerful user. *Add group* checks its form token again.
+- **Registration and password reset**: password rules are checked on the server, `&`, `<`, `>` and quotes in passwords are kept exactly as typed, a refused reset is no longer reported as success, and keys and reset links come from `random_bytes`.
+- **Web installer**: values are written to `inc/config.php` inside single quotes (a database password such as `{${...}}` could run code), `config.php` is no longer world-writable (0640), the admin password is stored as bcrypt, and the page after the install now shows the admin login (it used to be replaced by an error-styled message). Linux installer: `--check` no longer asks questions.
+- **Clean-up**: unused PHP functions and stale JavaScript removed (ESLint is warning-free), undefined-variable warnings in `login.php` fixed, typos fixed ("Site Administration", the install e-mail text).
 
 ## What changed
 - **PHP 8.1+**: mysqli exceptions handled, undefined variable/key warnings fixed, removed functions replaced, null-to-string deprecations fixed. Errors go to `lib/log.txt` (rotated at 1 MB); set `ECH_DEBUG` to true to see them on screen.

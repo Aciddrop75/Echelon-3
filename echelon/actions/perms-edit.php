@@ -24,8 +24,9 @@ function getPostsPerms($posts) {
 if(filter_input(INPUT_GET, 't') == 'add') : // add group perms
 
     # verify token #
-    //if(!verifyFormToken('perm-group-add', $tokens))
-    //	ifTokenBad('Add group');
+    if(!verifyFormToken('perm-group-add', $tokens)) {
+        ifTokenBad('Add group');
+    }
 
     $name = cleanvar(filter_input(INPUT_POST, 'g-name'));
 
@@ -33,17 +34,25 @@ if(filter_input(INPUT_GET, 't') == 'add') : // add group perms
 
     $perms_list = $dbl->getPermissions(false); // get a full list of all perms (without desc)
 
+    $list = '';
+    $not_mine = array();
     foreach($perms_list as $perm) : // compare the two lists and create a common list of perms
         $perm_id = $perm['id'];
         $perm_name = $perm['name'];
 
-        if(array_key_exists($perm_name, $data)) {
+        if(array_key_exists($perm_name, $data) && $data[$perm_name]) {
             $list .= $perm_id . ',';
+            if(empty($_SESSION['perms'][$perm_name])) { $not_mine[] = $perm_name; }
         }
 
     endforeach;
 
-    $perms = substr($list, 0, -1); // remove the final comma
+    // a group can not be given a permission that the person making it does not have
+    if($not_mine) {
+        sendBack('You can only give a group permissions that you have yourself. Not allowed: ' . htmlspecialchars(implode(', ', $not_mine), ENT_QUOTES));
+    }
+
+    $perms = rtrim($list, ',');
 
     ## get slug from name ##
     $name = strtolower(trim($name));
@@ -76,17 +85,30 @@ else : // edit group perms
 
     $perms_list = $dbl->getPermissions(false); // get a full list of all perms (without desc)
 
+    // permissions the group already has may stay as they are; a permission can only be ADDED by someone who holds it
+    $current = groupPermIds($dbl, $group_id);
+    if($current === false) {
+        sendBack('That group does not exist.');
+    }
+
+    $list = '';
+    $not_mine = array();
     foreach($perms_list as $perm) : // compare the two lists and create a common list of perms
         $perm_id = $perm['id'];
         $perm_name = $perm['name'];
 
-        if(array_key_exists($perm_name, $data)) {
+        if(array_key_exists($perm_name, $data) && $data[$perm_name]) {
             $list .= $perm_id . ',';
+            if(empty($_SESSION['perms'][$perm_name]) && !in_array((string) $perm_id, $current, true)) { $not_mine[] = $perm_name; }
         }
 
     endforeach;
 
-    $perms_new = substr($list, 0, -1); // remove the final comma
+    if($not_mine) {
+        sendBack('You can only give a group permissions that you have yourself. Not allowed: ' . htmlspecialchars(implode(', ', $not_mine), ENT_QUOTES));
+    }
+
+    $perms_new = rtrim($list, ',');
 
     $result = $dbl->setGroupPerms($group_id, $perms_new); // update the DB
 

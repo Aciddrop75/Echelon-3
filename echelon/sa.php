@@ -1,6 +1,6 @@
 <?php
 $page = "sa";
-$page_title = "Site Adminisration";
+$page_title = "Site Administration";
 $auth_name = 'siteadmin';
 $b3_conn = true; // this page needs to connect to the B3 database
 $pagination = false; // this page requires the pagination part of the footer
@@ -176,7 +176,7 @@ if($is_edit_user) :
                 </div>
             </div>
             <div class="form-group row">
-                <label class="col-sm-4 col-form-label" for="resetpassword">Reset Password to echelon123$</label>
+                <label class="col-sm-4 col-form-label" for="resetpassword">Reset password (a new random one is shown once)</label>
                 <div class="col-sm-8" style="padding-right:50%"><input class="form-control" style="text-align:center;" type="checkbox" name="resetpassword" id="resetpassword" value="true"></div>
             </div>
         </div>
