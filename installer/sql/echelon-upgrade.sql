@@ -70,9 +70,24 @@ CREATE TABLE IF NOT EXISTS ech_map_blacklist (
   PRIMARY KEY (name)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1;
 
+-- 5d. New in 3.2: failed sign-ins per address (slows down password guessing). Created only if missing.
+CREATE TABLE IF NOT EXISTS ech_login_fail (
+  ip varchar(45) NOT NULL,
+  at int(11) NOT NULL,
+  KEY i_ip_at (ip, at)
+) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+
+-- 5e. New in 3.2: new passwords are saved as bcrypt hashes (60 characters). The column is 64 wide in every Echelon
+--     version; this only widens it if some very old install has a narrower one. Existing passwords are not touched
+--     here - each one is moved to the new format the first time its owner signs in.
+SET @s := IF((SELECT IFNULL(MAX(CHARACTER_MAXIMUM_LENGTH), 0) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ech_users' AND COLUMN_NAME = 'password') >= 64,
+             'DO 0',
+             'ALTER TABLE ech_users MODIFY password VARCHAR(64) NOT NULL');
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+
 -- 6. Record the schema version (also used by the installer to see what it is dealing with)
 INSERT INTO ech_config (name, value)
-SELECT 'schema_version', '3.1' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'schema_version');
-UPDATE ech_config SET value = '3.1' WHERE name = 'schema_version';
+SELECT 'schema_version', '3.2' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'schema_version');
+UPDATE ech_config SET value = '3.2' WHERE name = 'schema_version';
 
 SELECT 'Echelon 3 database upgrade finished' AS status;

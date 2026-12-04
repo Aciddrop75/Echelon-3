@@ -1,13 +1,13 @@
 #############
 ## General ##
-$path = "%ech_path%"; // path to echelon from root of web directory. include starting and trailing (eg. "/echelon/" )
+$path = '%ech_path%'; // path to echelon from root of web directory. include starting and trailing (eg. "/echelon/" )
 define("PATH", $path);
 
 ## Connection info to connect to the database containing the echelon tables
-define("DBL_HOSTNAME", "%db_host%"); // hostname of where the server is located
-define("DBL_USERNAME", "%db_user%"); // username that can connect to that DB
-define("DBL_PASSWORD", "%db_pass%"); // Password for that user
-define("DBL_DB", "%db_name%"); // Password for that user
+define("DBL_HOSTNAME", '%db_host%'); // hostname of where the server is located
+define("DBL_USERNAME", '%db_user%'); // username that can connect to that DB
+define("DBL_PASSWORD", '%db_pass%'); // Password for that user
+define("DBL_DB", '%db_name%'); // Password for that user
 
 #############################
 ///// IGNORE BELOW HERE /////
@@ -25,6 +25,14 @@ $supported_games = array( // supported games
 
 // OPTIONAL: URL of a text file that holds the newest version (e.g. "v3.1"). Leave it commented out to switch the update notice off.
 // define("ECH_UPDATE_URL", "");
+
+// OPTIONAL: addresses of reverse proxies / load balancers whose X-Forwarded-For header may be believed when working out a
+// visitor's IP address (single addresses or ranges). By default only a proxy on the same machine or a private network is trusted.
+// Set it when a public proxy such as Cloudflare sits in front of Echelon; use array() to never trust the header.
+// define("ECH_TRUSTED_PROXIES", array("203.0.113.10", "173.245.48.0/20"));
+
+// OPTIONAL: fixed address of this Echelon (used in e-mailed links instead of the address the visitor typed).
+// define("ECH_BASE_URL", "https://echelon.example.com/echelon/");
 
 #############
 ## E-mail  ##

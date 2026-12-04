@@ -65,34 +65,45 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
 	
     ######## Everything is all right continue with script #########
 
-    // we must first find the salt of the user trying to login
-    $salt_result = $dbl->getUserSalt($username);
-    if($salt_result == false) { // if nothing found then the user name must not exsist
-            wrong(1); // add one to wrong counter
-            sendBack('Bad login attempt, please try again.');
-    } else {
-            $salt = $salt_result; // set var salt with information from the database
+    $ip = getRealIp(); // address of the visitor (never taken from a header the visitor could have written)
+
+    // Slow down guessing: after 8 failed sign-ins from one address in 15 minutes it has to wait. This counts in the
+    // database, so it also works against a script that throws its session cookie away after every try.
+    if($dbl->loginFailures($ip) >= 8) {
+        writeLog('Login - too many failed attempts, waiting period applied');
+        sendBack('Too many failed sign-in attempts from your address. Please wait 15 minutes and try again.');
     }
 
-    $hash_pw = genPW($pw, $salt); // hash the inputted pw with the returned salt
-
-    ## Check login info off db records ##
-    $results = $dbl->login($username, $hash_pw); // check recieved information off the DB records
-
-    if(is_array($results)) { // if true // for true is returned in an array
-        $login_success = true;
-    } else {
-        $login_success = false;	
+    // find the stored password of the user trying to login and check what was typed against it
+    $creds = $dbl->getUserCreds($username);
+    if($creds === false) { // nothing found then the user name must not exsist
+        dummyPasswordCheck($pw); // same time as a real check, so the answer time does not tell which names exist
+        $dbl->addLoginFailure($ip);
+        wrong(1); // add one to wrong counter
+        sendBack('Bad login attempt, please try again.');
     }
 
-    if(!$login_success) { // send back if user login failed
+    $results = false;
+    if(verifyPassword($pw, $creds['password'], $creds['salt'])) {
+        $results = $dbl->login($username, $creds['password']); // get the user information
+    }
+
+    if(!is_array($results)) { // send back if user login failed
+        $dbl->addLoginFailure($ip);
         wrong(1); // add one to wrong counter
         sendBack('Bad login attempt, please try again.'); // return to login page with the error
+    }
+
+    // the password was right: move an old-format (salted SHA-256) password to the current format
+    if(passwordNeedsUpgrade($creds['password'])) {
+        $dbl->editMePW(hashNewPassword($pw), $creds['salt'], $results[0]);
     }
 
     ## get premissions
     $perms = $dbl->getPermissions(); // get a comprehensive list of Echelon permissions
     $perms_list = $results[6]; // value of perms for users group db
+
+    Session::regenerateSession(); // a new session id for the signed-in user (stops session fixation)
 
     $_SESSION['perms'] = array();
 
@@ -132,7 +143,6 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
 
     $_SESSION['finger'] = $ses->getFinger(); // find the hash of user agent plus salt
 
-    $ip = getRealIp(); // get users current IP
     $result = $dbl->newUserInfo($ip, $results[0]); // update user to have new time and IP
 
     sendHome(); // return to home page
@@ -143,7 +153,7 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
 
     $page = 'lostpw';
 
-    if(verifyFormTokenLogin('lostpw', $tokens) == false) { // verify token
+    if(verifyFormTokenLogin('lostpw') == false) { // verify token
         ifTokenBad('Lost Password'); // if bad log and send error
     }
 
@@ -163,9 +173,8 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
         $user_id = $verify;
     }
 
-    // generate some random string with thier username, email, the current time in micro seconds and their user id
-    $rand = $name.$email.uniqid(microtime(), true).$user_id;
-    $key = genHash($rand); // hash the random text for a 40 char key
+    // a random 40 character key from the operating system's secure random source
+    $key = newKey();
 
     // key, email, comment, perms, admin_id (in the case of admin_id it will serve as the place to store the connected client_id for the password reset)
     $db_results = $dbl->addEchKey($key, $email, 'PW', 0, $user_id); // create a key for the link that is to be sent
@@ -181,7 +190,7 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
     $body .= 'This email is about how to reset your password on Echelon. Please do not foward this message on to anyone, this is a private email.
         If you did not request a password reset don\'t worry. Your password is still secure and has not been changed. Delete this email if you like.<br /><br />
 
-        To reset your password please click on the following link. This link will bring you to a page in order to set a new password. This password reset is for the username: '. $name.'<br />
+        To reset your password please click on the following link. This link will bring you to a page in order to set a new password. This password reset is for the username: '. htmlspecialchars($name, ENT_QUOTES) .'<br />
         <a href="'.$reset_link.'">Reset your password</a><br />';
     $body .= $config['cosmos']['email_footer'];
     $body .= '</body></html>';
@@ -189,7 +198,7 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
     // replace %ech_name% in body of email with var from config
     $body = preg_replace('#%ech_name%#', $config['cosmos']['name'], $body);
     // replace %name%
-    $body = preg_replace('#%name%#', $name, $body);
+    $body = str_replace('%name%', htmlspecialchars($name, ENT_QUOTES), $body);
 
     // send email
     if(!echSendMail($email, 'Echelon Password Reset', $body, $mail_err)) {
@@ -206,17 +215,17 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
 
     ## This section works with the results of the reset password form ##
 
-    if(verifyFormTokenLogin('resetpw', $tokens) == false) { // verify token
+    if(verifyFormTokenLogin('resetpw') == false) { // verify token
         ifTokenBad('Lost Password'); // if bad log and send error
     }
 
     // get and clean vars
-    $pw1 = filter_input(INPUT_POST, 'pw2');
-    $pw2 = filter_input(INPUT_POST, 'pw1');
+    $pw1 = cleanSecret(filter_input(INPUT_POST, 'pw1')); // passwords are never HTML-encoded
+    $pw2 = cleanSecret(filter_input(INPUT_POST, 'pw2'));
     $key = cleanvar(filter_input(INPUT_POST, 'key'));
     $email = cleanvar(filter_input(INPUT_POST, 'email'));
 
-    if(!testPW($pass1)) { // test for unwanted characters
+    if(!testPW($pw1)) { // test for unwanted characters
         sendBack('Your new password contains illegal characters: = \' " or space');
     }
 
@@ -250,7 +259,7 @@ if($mem->loggedIn()) { ## if logged in users may skip this page
 
     // generate and reset password in this whole function
     $result = $mem->genAndSetNewPW($pw1, $id_with_key, $min_pw_len);
-    if($result != true) { // result is either a boolean (true) or an error string
+    if($result !== true) { // result is either a boolean (true) or an error string (an error string is "== true" in PHP, so compare strictly)
         sendBack($result);
         exit;
     }

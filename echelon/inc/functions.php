@@ -247,7 +247,9 @@ function genHash($unhashed_text) {
 }
 
 /**
- * Generates a password
+ * Generates the legacy (Echelon 2 / 3.0 / 3.1) password hash: SHA-256 of the password plus the user's salt.
+ * New passwords are no longer stored like this (see hashNewPassword); this is kept so that accounts that were
+ * created earlier can still sign in. They are moved to the new format the first time they sign in.
  *
  * @param string $input - the actual clear text password
  * @param string $salt - the salt with which to hash the password
@@ -255,8 +257,99 @@ function genHash($unhashed_text) {
  */
 function genPW($input, $salt) {
     $data = $input.$salt;
-    $pw = hash("sha256", $data); // sha256 hash the passsword and the salt for an irrevrsible hash
+    $pw = hash("sha256", $data); // sha256 hash the passsword and the salt
     return $pw;
+}
+
+/**
+ * Hash a new password for storage (bcrypt, 60 characters, its own random salt and cost). The password is first
+ * reduced to a fixed-length digest so that long passwords are never silently cut off at bcrypt's 72 bytes.
+ *
+ * @param string $password - the clear text password
+ * @return string
+ */
+function hashNewPassword($password) {
+    return password_hash(base64_encode(hash('sha256', (string) $password, true)), PASSWORD_BCRYPT, array('cost' => 11));
+}
+
+/**
+ * Check a password against what is stored for a user. Understands both the current format (bcrypt) and the
+ * legacy salted SHA-256 format.
+ *
+ * @param string $password - what the user typed
+ * @param string $stored - the value in ech_users.password
+ * @param string $salt - the user's salt (only used for the legacy format)
+ * @return bool
+ */
+function verifyPassword($password, $stored, $salt) {
+    $stored = (string) $stored;
+    if (strncmp($stored, '$2y$', 4) === 0) {
+        return password_verify(base64_encode(hash('sha256', (string) $password, true)), $stored);
+    }
+    return hash_equals($stored, genPW((string) $password, (string) $salt));
+}
+
+/**
+ * Does a stored password still use the legacy format (and so should be upgraded after a correct sign-in)?
+ */
+function passwordNeedsUpgrade($stored) {
+    return strncmp((string) $stored, '$2y$', 4) !== 0;
+}
+
+/**
+ * Spend the same time as a real password check. Used when the user name does not exist, so that the time
+ * the answer takes does not reveal which user names are real.
+ */
+function dummyPasswordCheck($password) {
+    static $dummy = null;
+    if ($dummy === null) {
+        $dummy = hashNewPassword('echelon-dummy-password');
+    }
+    password_verify(base64_encode(hash('sha256', (string) $password, true)), $dummy);
+}
+
+/**
+ * A random key for links and registration keys (40 hex characters, from the operating system's secure random source)
+ */
+function newKey() {
+    return bin2hex(random_bytes(20));
+}
+
+/**
+ * The permission ids that a group has
+ *
+ * @param object $dbl
+ * @param int $group_id
+ * @return array|false false when there is no such group
+ */
+function groupPermIds($dbl, $group_id) {
+    $info = $dbl->getGroupInfo((int) $group_id);
+    if (!is_array($info) || $info[0] === null) {
+        return false;
+    }
+    return array_values(array_filter(array_map('trim', explode(',', (string) $info[1])), 'strlen'));
+}
+
+/**
+ * Can the signed-in user hand out this group? Only when it exists and every permission it carries is one the
+ * signed-in user holds too. So nobody can make an account (their own or somebody else's) more powerful than themselves.
+ *
+ * @param object $dbl
+ * @param int $group_id
+ * @return bool
+ */
+function canAssignGroup($dbl, $group_id) {
+    $theirs = groupPermIds($dbl, $group_id);
+    if ($theirs === false) {
+        return false;
+    }
+    $mine = array();
+    foreach ($dbl->getPermissions(false) as $perm) {
+        if (!empty($_SESSION['perms'][$perm['name']])) {
+            $mine[] = (string) $perm['id'];
+        }
+    }
+    return count(array_diff($theirs, $mine)) === 0;
 }
 
 /**
@@ -413,27 +506,92 @@ function set_warning($msg) {
     $_SESSION['warning'] = $msg;
 }
 
-function css_file($name) {
-    echo '<link href="css/'. $name. '.css" rel="stylesheet" type="text/css" />';
+
+/**
+ * Is this address one of the proxies whose X-Forwarded-For header may be believed? By default that is only
+ * a proxy on the same machine or the same private network (typical reverse proxy / load balancer setups).
+ * Anything else is a visitor, and a visitor can write whatever he likes into that header.
+ * To use a different set, define ECH_TRUSTED_PROXIES in inc/config.php as an array of addresses or ranges
+ * (for example array('203.0.113.10', '173.245.48.0/20')) - an empty array means "never trust the header".
+ */
+function isTrustedProxy($addr) {
+    if (defined('ECH_TRUSTED_PROXIES')) {
+        foreach ((array) ECH_TRUSTED_PROXIES as $entry) {
+            if (ipInRange($addr, (string) $entry)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return filter_var($addr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
+        && filter_var($addr, FILTER_VALIDATE_IP) !== false;
+}
+
+/**
+ * Is an IP address (IPv4 or IPv6) equal to, or inside, an address or CIDR range such as 203.0.113.0/24?
+ */
+function ipInRange($addr, $range) {
+    $range = trim($range);
+    if ($range === '' || filter_var($addr, FILTER_VALIDATE_IP) === false) {
+        return false;
+    }
+    $bits = null;
+    if (strpos($range, '/') !== false) {
+        list($range, $bits) = explode('/', $range, 2);
+        if (!ctype_digit($bits)) {
+            return false;
+        }
+        $bits = (int) $bits;
+    }
+    $a = @inet_pton($addr);
+    $r = @inet_pton($range);
+    if ($a === false || $r === false || strlen($a) !== strlen($r)) {
+        return false;
+    }
+    if ($bits === null) {
+        return hash_equals($r, $a);
+    }
+    if ($bits < 0 || $bits > strlen($r) * 8) {
+        return false;
+    }
+    $bytes = intdiv($bits, 8);
+    if ($bytes > 0 && substr($a, 0, $bytes) !== substr($r, 0, $bytes)) {
+        return false;
+    }
+    $rest = $bits % 8;
+    if ($rest === 0) {
+        return true;
+    }
+    $mask = (0xFF << (8 - $rest)) & 0xFF;
+    return ((ord($a[$bytes]) & $mask) === (ord($r[$bytes]) & $mask));
 }
 
 /**
  * Get the IP address of the current user
  *
+ * The address of the connection (REMOTE_ADDR) is the only one that can not be faked. The X-Forwarded-For header
+ * is only read when the connection comes from a trusted proxy, and then the right-most address that is not a
+ * trusted proxy itself is used (the one that proxy actually saw). The result is always a valid IP address.
+ *
  * @return string $ip - IP address of the user
  */
 function getRealIp() {
-    if(!empty(($_SERVER['HTTP_CLIENT_IP'] ?? null))) {  // check ip from share internet
-        $ip = ($_SERVER['HTTP_CLIENT_IP'] ?? null);
-    }
-    elseif(!empty(($_SERVER['HTTP_X_FORWARDED_FOR'] ?? null))) {  // to check ip is pass from proxy
-        $ip = ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? null);
-    }
-    else {
-        $ip = ($_SERVER['REMOTE_ADDR'] ?? null);
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+
+    if (isTrustedProxy($ip) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $chain = array_reverse(array_map('trim', explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR'])));
+        foreach ($chain as $hop) {
+            if (filter_var($hop, FILTER_VALIDATE_IP) === false) {
+                break; // junk in the header: stop and keep what we have
+            }
+            $ip = $hop;
+            if (!isTrustedProxy($hop)) {
+                break;
+            }
+        }
     }
 
-    return $ip;
+    return filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : '0.0.0.0';
 }
 
 /**
@@ -761,21 +919,6 @@ function linkSortClients($keyword, $title, $is_search, $search_type, $search_str
     sortArrows($keyword, $title, $is_search ? array('s' => $search_string, 't' => $search_type) : array());
 }
 
-/**
- * Echo out simple map config details link
- */
-function mapconfigLink($mapname, $id, $game_id = NULL) {
-    $href = "";
-    if(!empty($game_id)) {
-        $href = '&amp;game='.$game_id;
-    }
-
-    return '<a href="mapconfigdetails.php?id='.$id.$href.'" title="Check out '.htmlspecialchars((string) $mapname, ENT_QUOTES).' information">'.htmlspecialchars((string) $mapname, ENT_QUOTES).'</a>';
-}
-
-function linkSortMaps($keyword, $title, $is_search, $search_type, $search_string) {
-    linkSortClients($keyword, $title, $is_search, $search_type, $search_string);
-}
 
 /**
  * Removes color coding from a text string

@@ -23,9 +23,9 @@
         });
     }
     function store(key, val) {
-        try { if (val === null) { sessionStorage.removeItem(key); } else { sessionStorage.setItem(key, val); } } catch (e) { /* private mode */ }
+        try { if (val === null) { sessionStorage.removeItem(key); } else { sessionStorage.setItem(key, val); } } catch { /* private mode */ }
     }
-    function load(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+    function load(key) { try { return sessionStorage.getItem(key); } catch { return null; } }
 
     /* ------------------------------------------------------------ state (kept in the URL so it can be shared) */
     var state = { q: '', sort: 'name', modes: [], match: 'any', src: 'all' };
@@ -146,13 +146,11 @@
         if (state.sort === 'mode') {
             // one section per game type; a map shows up in each type it belongs to
             var order = ALL_MODES.slice().concat([NONE]);
-            var shown = 0;
             order.forEach(function (c) {
                 if (state.modes.length && state.modes.indexOf(c) < 0) { return; }
                 var inSec = list.filter(function (m) { return c === NONE ? m.modes.length === 0 : m.modes.indexOf(c) > -1; })
                     .sort(sorters.name);
                 if (!inSec.length) { return; }
-                shown += inSec.length;
                 html += '<section class="mc-section-wrap"><div class="mc-section" style="--c:' + (c === NONE ? '#adb5bd' : modeColor(c)) + '"><h2>' +
                     esc(c === NONE ? 'No game type set' : modeLabel(c)) + '</h2><small>' + inSec.length + ' map' + (inSec.length === 1 ? '' : 's') + '</small></div>' +
                     grid(inSec, false) + '</section>';

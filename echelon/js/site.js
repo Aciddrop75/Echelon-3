@@ -332,26 +332,3 @@ $(document).ready(function() {
 	});
 	
 });
-
-// Functions for search auto suggest
-function suggest(iString){
-	if(iString.length == 0) {
-		$('#suggestions').fadeOut();
-	} else {
-		var loading = $('#c-s-load');
-		
-		loading.css("visibility", "visible");
-		$.get("actions/autosuggest.php", {s: ""+iString+""}, function(data){
-			if(data.length >0) {
-				$('#suggestions').fadeIn();
-				$('#suggestionsList').html(data);
-				loading.css("visibility", "hidden");
-			}
-		});
-	}
-}
-
-function fill(thisValue) {
-	$('#search').val(thisValue);
-	setTimeout(function () { $('#suggestions').fadeOut('normal'); }, 500);
-}

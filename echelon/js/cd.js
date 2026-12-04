@@ -62,14 +62,6 @@ $(document).ready(function() {
 	  
 });
 
-function editBanBox(thisItem) {
-    var ban_id = $(thisItem).attr('rel');
-    //$.fn.colorbox({href:"inc/cd/editban.php?banid=" + ban_id}); 
-    console.log("colorbox doesn't work any more");
-    alert("colorbox doesn't work any more, so you need to delete then add a new penalty for now");
-    //window.location = ("inc/cd/editban.php?banid=" + ban_id);
-}
-
 function editBanCheck() {
     if ($('#eb-pb:checked').val() === 'on') {
         $("#eb-ban-duration").slideUp();

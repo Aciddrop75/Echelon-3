@@ -34,6 +34,14 @@ $supported_games = array( // supported games
 // OPTIONAL: URL of a text file that holds the newest version (e.g. "v3.1"). Leave it commented out to switch the update notice off.
 // define("ECH_UPDATE_URL", "");
 
+// OPTIONAL: addresses of reverse proxies / load balancers whose X-Forwarded-For header may be believed when working out a
+// visitor's IP address (single addresses or ranges). By default only a proxy on the same machine or a private network is trusted.
+// Set it when a public proxy such as Cloudflare sits in front of Echelon; use array() to never trust the header.
+// define("ECH_TRUSTED_PROXIES", array("203.0.113.10", "173.245.48.0/20"));
+
+// OPTIONAL: fixed address of this Echelon (used in e-mailed links instead of the address the visitor typed).
+// define("ECH_BASE_URL", "https://echelon.example.com/echelon/");
+
 // Do not touch this varible
 define("INSTALLED", 'yes');
 

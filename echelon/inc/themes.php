@@ -400,10 +400,6 @@ function echThemeCss(array $t) {
     return $css;
 }
 
-function echThemeLogoUrl() {
-    $b = echBrand();
-    return $b['url'];
-}
 
 /* ------------------------------------------------------------------ site logo (uploaded on the Appearance page) */
 

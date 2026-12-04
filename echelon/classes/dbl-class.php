@@ -668,33 +668,88 @@ class DbL {
     }
 	
     /**
-     * This function gets the salt value from the users table by using a clients username
+     * The stored password and salt of a user, found by user name (for the sign-in check done in PHP)
      *
-     * @param string $username - username of the user you want to find the salt of
-     * @return string/false
+     * @param string $username
+     * @return array|false array(password, salt), false when there is no such user
      */
-    function getUserSalt($username) {
-
-        $query = "SELECT salt FROM ech_users WHERE username = ?";
-        $stmt = $this->mysql->prepare($query) or die('Database Error');
+    function getUserCreds($username) {
+        $stmt = $this->mysql->prepare("SELECT id, password, salt FROM ech_users WHERE username = ? LIMIT 1") or die('Database Error');
         $stmt->bind_param('s', $username);
-        $stmt->execute(); // run query
-
-        $stmt->store_result(); // store results
-        $stmt->bind_result($salt); // store result
-        $stmt->fetch(); // get the one result result
-
-        if($stmt->num_rows == 1) {
-            return $salt;
-        }
-        else {
-            return false;
-        }
-
-        $stmt->free_result();
+        $stmt->execute();
+        $stmt->store_result();
+        $stmt->bind_result($id, $password, $salt);
+        $found = $stmt->fetch() && $stmt->num_rows == 1;
         $stmt->close();
+        return $found ? array('id' => $id, 'password' => $password, 'salt' => $salt) : false;
     }
-	
+
+    /**
+     * The stored password and salt of a user, found by id
+     *
+     * @param int $user_id
+     * @return array|false array(password, salt), false when there is no such user
+     */
+    function getUserCredsById($user_id) {
+        $stmt = $this->mysql->prepare("SELECT id, password, salt FROM ech_users WHERE id = ? LIMIT 1") or die('Database Error');
+        $uid = (int) $user_id;
+        $stmt->bind_param('i', $uid);
+        $stmt->execute();
+        $stmt->store_result();
+        $stmt->bind_result($id, $password, $salt);
+        $found = $stmt->fetch() && $stmt->num_rows == 1;
+        $stmt->close();
+        return $found ? array('id' => $id, 'password' => $password, 'salt' => $salt) : false;
+    }
+
+    /**
+     * Failed sign-ins per address (table ech_login_fail), so that guessing passwords from one address is slowed
+     * down even when the attacker throws away his session cookie each time. The table is created on first use when
+     * the database upgrade has not been run yet. If the table can not be used the check is skipped (fails open).
+     *
+     * @param string $ip
+     * @param int $window seconds to look back
+     * @return int number of failed sign-ins from that address in the window
+     */
+    function loginFailures($ip, $window = 900) {
+        for ($try = 0; $try < 2; $try++) {
+            try {
+                $since = time() - (int) $window;
+                $stmt = $this->mysql->prepare("SELECT COUNT(*) FROM ech_login_fail WHERE ip = ? AND at > ?");
+                $stmt->bind_param('si', $ip, $since);
+                $stmt->execute();
+                $stmt->bind_result($n);
+                $stmt->fetch();
+                $stmt->close();
+                return (int) $n;
+            } catch (mysqli_sql_exception $e) {
+                if ($try === 1 || (int) $e->getCode() !== 1146) { return 0; }
+                try {
+                    $this->mysql->query("CREATE TABLE IF NOT EXISTS ech_login_fail (ip varchar(45) NOT NULL, at int(11) NOT NULL, KEY i_ip_at (ip, at)) ENGINE=MyISAM DEFAULT CHARSET=latin1");
+                } catch (mysqli_sql_exception $e2) { return 0; }
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Remember one failed sign-in from an address (and forget the ones older than a day)
+     */
+    function addLoginFailure($ip) {
+        try {
+            $this->loginFailures($ip, 1); // makes sure the table exists
+            $now = time();
+            $old = $now - 86400;
+            $this->mysql->query("DELETE FROM ech_login_fail WHERE at < " . (int) $old);
+            $stmt = $this->mysql->prepare("INSERT INTO ech_login_fail (ip, at) VALUES (?, ?)");
+            $stmt->bind_param('si', $ip, $now);
+            $stmt->execute();
+            $stmt->close();
+        } catch (mysqli_sql_exception $e) {
+            echLog('mysql', 'Failed sign-in could not be recorded: ' . $e->getMessage(), $e->getCode());
+        }
+    }
+
     /**
      * This function returns an array of permissions for users
      *
@@ -929,57 +984,12 @@ class DbL {
     }
 
     /**
-     * Find the users password salt by using their id
-     *
-     * @param int $user_id
-     * @return string/false
-     */
-    function getUserSaltById($user_id) {
-
-        $query = "SELECT salt FROM ech_users WHERE id = ? LIMIT 1";
-        $stmt = $this->mysql->prepare($query) or die('Database Error');
-        $stmt->bind_param('s', $user_id);
-        $stmt->execute(); // run query
-
-        $stmt->store_result(); // store results // needed for num_rows
-        $stmt->bind_result($salt); // store result
-        $stmt->fetch(); // get the one result result
-
-        if($stmt->num_rows == 1) {
-            return $salt;
-        }
-        else {
-            return false;
-        }
-
-        $stmt->free_result();
-        $stmt->close();
-    }
-
-    /**
      * Checks that a users password is correct (needed to verify user identity with edit me page)
      *
      * @param int $user_id - id of the user
      * @param string $hash_pw - hashed version of the pw (including the salt in the hash)
      * @return bool
      */
-    function validateUserRequest($user_id, $hash_pw) { // see if the supplied password matches that of the supplied user id
-        $query = "SELECT id FROM ech_users WHERE id = ? AND password = ? LIMIT 1";
-        $stmt = $this->mysql->prepare($query) or die('Database Error');
-        $stmt->bind_param('is', $user_id, $hash_pw);
-        $stmt->execute();
-        $stmt->store_result(); // needed to allow num_rows to buffer
-
-        if($stmt->num_rows == 1) {
-            return true; // the person exists
-        }
-        else {
-            return false; // person does not exist
-        }
-
-        $stmt->free_result();
-        $stmt->close();
-    }
 
     /**
      * Allows a user to edit their display name and email
@@ -1256,12 +1266,19 @@ class DbL {
         }
     }
 
-    function editUser($id, $username, $display, $email, $ech_group, $resetpassword) {
+    function editUser($id, $username, $display, $email, $ech_group, $resetpassword, &$temp_pw = null) {
         $result1 = true;
         if ($resetpassword == "true") {
             $oth = new member($id, $display, $email);
-            $result1 = $oth->genAndSetNewPW("echelon123$", $oth->id, 8);     
-            // result1 is either true (success) or an error message (string)        
+            // a new random password for this one reset (never a fixed, publicly known one); it must pass the same
+            // strength rules as any other password
+            for ($i = 0; $i < 50; $i++) {
+                $try = randPass(12);
+                if (testPW($try) && $oth->pwStrength($try, 8)) { break; }
+            }
+            $result1 = $oth->genAndSetNewPW($try, $oth->id, 8);
+            // result1 is either true (success) or an error message (string)
+            if ($result1 === true) { $temp_pw = $try; }
         }
         $query = "UPDATE ech_users SET username = ?, display = ?, email = ?, ech_group = ? WHERE id = ? LIMIT 1";
         $stmt = $this->mysql->prepare($query) or die('Database Error');
@@ -1460,13 +1477,6 @@ class DbL {
     /**
      * Gets an array of the external links from the db
      */
-    function getLinks() {
-        $query = "SELECT * FROM ech_links";
-
-        $links = $this->query($query);
-
-        return $links;
-    }
 
     function setGroupPerms($group_id, $perms) {
         $query = "UPDATE ech_groups SET premissions = ? WHERE id = ? LIMIT 1";
@@ -1520,12 +1530,5 @@ class DbL {
         }
     }
 
-    function gamesBanList() {
-        $query = "SELECT id, name, db_host, db_user, db_pw, db_name FROM ech_games";
-
-        $data = $this->query($query);
-
-        return $data;
-    }
 
 } // end class

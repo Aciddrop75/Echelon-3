@@ -84,6 +84,11 @@ function echMailMode(): string
 /** Absolute address of an Echelon page, e.g. echUrl('register.php?key=...'). Uses https when the site is served over it. */
 function echUrl(string $page = ''): string
 {
+    // A fixed address can be set in inc/config.php (define('ECH_BASE_URL', 'https://echelon.example.com/echelon/');). Then links in
+    // e-mails never depend on the Host header of the request, which a visitor can write himself.
+    if (defined('ECH_BASE_URL') && ECH_BASE_URL !== '') {
+        return rtrim((string) ECH_BASE_URL, '/') . '/' . $page;
+    }
     $https = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
         || (($_SERVER['SERVER_PORT'] ?? '') === '443');

@@ -35,13 +35,12 @@
 
             ## Get the form information ##
             $email = cleanvar(filter_input(INPUT_POST, 'email'));
-            $db_host = cleanvar(filter_input(INPUT_POST, 'db-host'));
-            $db_user = cleanvar(filter_input(INPUT_POST, 'db-user'));
-            $db_pass = cleanvar(filter_input(INPUT_POST, 'db-pass'));
-            $db_name = cleanvar(filter_input(INPUT_POST, 'db-name'));
+            $db_host = cleanPlain(filter_input(INPUT_POST, 'db-host'));
+            $db_user = cleanPlain(filter_input(INPUT_POST, 'db-user'));
+            $db_pass = cleanSecret(filter_input(INPUT_POST, 'db-pass')); // a password is used exactly as typed
+            $db_name = cleanPlain(filter_input(INPUT_POST, 'db-name'));
 
             emptyInput($email, 'your email address');
-            emptyInput($db_host, 'your email address');
             emptyInput($db_host, 'database hostname');
             emptyInput($db_user, 'database username');
             emptyInput($db_name, 'database name');
@@ -72,11 +71,16 @@
 
             if(file_exists($file_read)) :
 
-                chmod($file_read, 0777);
-
                 if(is_readable($file_read)) {
 
                     $fr = fopen($file_read, 'r');
+
+                    // Values are written inside single quotes, where only \ and ' mean anything, so a host name, user name or
+                    // password can contain any character without being able to change the code in the file. (str_replace,
+                    // not preg_replace: a $1 or \1 in a password must not be treated as a back-reference.)
+                    $q = function ($v) { return addcslashes((string) $v, "'\\"); };
+                    $from = array('%ech_path%', '%ech_salt%', '%db_host%', '%db_user%', '%db_pass%', '%db_name%', '%ses_salt%');
+                    $to = array($q($echelon_dir), $q($ech_salt), $q($db_host), $q($db_user), $q($db_pass), $q($db_name), $q($ses_salt));
 
                     while (!feof($fr)) :
 
@@ -84,18 +88,10 @@
                         $config = fgets($fr, 512); 
 
                         ## replace anything that needs to be replaced
-                        $config = preg_replace("/%ech_path%/", $echelon_dir, $config);
-                        $config = preg_replace("/%ech_salt%/", $ech_salt, $config);
-                        $config = preg_replace("/%db_host%/", $db_host, $config);
-                        $config = preg_replace("/%db_user%/", $db_user, $config);
-                        $config = preg_replace("/%db_pass%/", $db_pass, $config);
-                        $config = preg_replace("/%db_name%/", $db_name, $config);
-                        $config = preg_replace("/%ses_salt%/", $ses_salt, $config);
+                        $config = str_replace($from, $to, (string) $config);
 
                         ## write config ##
                         if(file_exists($file_write)) :
-
-                            chmod($file_write, 0777);
 
                             if(is_writeable($file_write)) :
 
@@ -130,6 +126,9 @@
                         sendBack('Failed to move config file');
                     }
 
+                    // the file holds the database password: readable by the owner and the web server group only
+                    @chmod('../inc/config.php', 0640);
+
                 } else {
                     if(!is_readable($file_read)) {
                         die('Config file is not readable or writeable');
@@ -145,7 +144,7 @@
             $user_salt = genSalt(12);
             $user_pw = randPass(10);
 
-            $pass_hash = genPw($user_pw, $user_salt);
+            $pass_hash = hashNewPassword($user_pw); // stored as a bcrypt hash
 
             ## Add user to the database
             $result = $dbl->addUser('admin', 'Admin', $email, $pass_hash, $user_salt, 2, 1);

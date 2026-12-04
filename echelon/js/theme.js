@@ -9,7 +9,7 @@
 
     function stored() {
         try { var v = localStorage.getItem(KEY); return (v === 'light' || v === 'dark') ? v : 'system'; }
-        catch (e) { return 'system'; }
+        catch { return 'system'; }
     }
     function resolve(mode) {
         if (mode === 'system') { return (mq && mq.matches) ? 'dark' : 'light'; }
@@ -48,7 +48,7 @@
             var b = e.target.closest ? e.target.closest('[data-theme-set]') : null;
             if (!b) { return; }
             var mode = b.getAttribute('data-theme-set');
-            try { if (mode === 'system') { localStorage.removeItem(KEY); } else { localStorage.setItem(KEY, mode); } } catch (err) {}
+            try { if (mode === 'system') { localStorage.removeItem(KEY); } else { localStorage.setItem(KEY, mode); } } catch { /* private mode: the choice just is not remembered */ }
             apply(mode); paint(mode);
         });
         setTimeout(function () { root.classList.remove('theme-boot'); }, 60);

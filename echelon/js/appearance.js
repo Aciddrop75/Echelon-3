@@ -184,7 +184,7 @@
         var rd = new FileReader();
         rd.onload = function () {
             var d;
-            try { d = JSON.parse(String(rd.result)); } catch (err) { say('That file is not valid JSON.', true); return; }
+            try { d = JSON.parse(String(rd.result)); } catch { say('That file is not valid JSON.', true); return; }
             if (!d || typeof d !== 'object' || !d.light || typeof d.light !== 'object') { say('That file has no "light" colours, so it is not a theme.json.', true); return; }
             var t = { light: {}, dark: {}, radius: d.radius, font: d.font };
             var base = DATA.themes.echelon;

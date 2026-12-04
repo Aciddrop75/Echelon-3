@@ -1381,14 +1381,6 @@ function mapPk3IndexForget() {
     @unlink(rtrim(ECH_ROOT, '/\\') . DIRECTORY_SEPARATOR . 'lib' . DIRECTORY_SEPARATOR . 'map-index.json');
 }
 
-/** Of these map names, the ones that are in none of the folders' .pk3 files */
-function mapMissingFiles(array $names, array $dirs) {
-    $have = mapPk3Index($dirs);
-    $out = array();
-    foreach ($names as $n) { if (!isset($have[strtolower($n)])) { $out[] = $n; } }
-    return $out;
-}
-
 /** For each folder: the map names (of $names) that are not in its .pk3 files. [path => [names]] */
 function mapMissingByFolder(array $names, array $dirs) {
     $per = array();

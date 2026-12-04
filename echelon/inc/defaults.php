@@ -40,7 +40,7 @@ if (!isset($email_config) || !is_array($email_config)) {
 
 ## Echelon version. Owned by the code (not inc/config.php) so an upgrade can never leave an old number behind.
 if (!defined('ECH_VERSION')) {
-    define('ECH_VERSION', 'v3.1');
+    define('ECH_VERSION', 'v3.2');
 }
 
 ## Directory where uploaded map thumbnails live (web path is PATH . 'images/maps/')

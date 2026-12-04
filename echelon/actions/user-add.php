@@ -27,10 +27,13 @@ if(!filter_var($email,FILTER_VALIDATE_EMAIL)) {
     sendBack('That email is not valid');
 }
 
-// Create a unique key for the user
-$text = $email . uniqid(microtime(), true) . $group; // take sent data and some random data to create a random string
-$rand_text = str_shuffle($text); // shuffle the string to make more random
-$user_key = genHash($rand_text); // hash the random string to get the user hash
+// the new user's group must exist and must not be more powerful than the person adding the user
+if(!ctype_digit((string) $group) || !canAssignGroup($dbl, (int) $group)) {
+    sendBack('You can only add users to a group that has no more permissions than your own.');
+}
+
+// Create a unique key for the user: 40 random hex characters from the operating system's secure random source
+$user_key = newKey();
 
 ## email user about the key ##
 $reg_link = echUrl('register.php?key=' . rawurlencode($user_key) . '&amp;email=' . rawurlencode($email));
@@ -50,8 +53,6 @@ $body = preg_replace('#%name%#', 'new user', $body);
 
 // send email (a failure does not lose the key - the link is shown so the admin can pass it on)
 $mail_ok = echSendMail($email, 'Echelon User Registration', $body, $mail_err);
-if (!$mail_ok) {
-}
 
 //echlog("debug", "User-Add " . $user_key . ', ' . $email . ', ' . $comment . ', ' . $group . ', ' . $mem->id);
 ## run query to add key to the DB ##

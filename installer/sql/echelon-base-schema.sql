@@ -54,6 +54,16 @@ CREATE TABLE `ech_map_blacklist` (
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1;
 
 -- ----------------------------
+-- Table structure for ech_login_fail (failed sign-ins per address, used to slow down password guessing)
+-- ----------------------------
+DROP TABLE IF EXISTS `ech_login_fail`;
+CREATE TABLE `ech_login_fail` (
+  `ip` varchar(45) NOT NULL,
+  `at` int(11) NOT NULL,
+  KEY `i_ip_at` (`ip`,`at`)
+) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+
+-- ----------------------------
 -- Table structure for ech_games
 -- ----------------------------
 DROP TABLE IF EXISTS `ech_games`;

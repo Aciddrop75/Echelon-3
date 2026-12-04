@@ -15,7 +15,7 @@
     /* ---- game folders ---- */
     var rowsEl = $('sm-folders-rows'), dmsg = $('sm-dirs-msg'), sug = $('sm-suggest'), dataEl = $('sm-folders-data');
     var state = { max: 12, folders: [] };
-    try { state = JSON.parse(dataEl.textContent); } catch (e) { /* empty list */ }
+    try { state = JSON.parse(dataEl.textContent); } catch { /* empty list */ }
     var SRC = { server: 'found through a game server\'s mapcycle file', config: 'set in inc/config.php (MAP_PK3_DIR)' };
 
     function statusHtml(f) {
@@ -204,7 +204,7 @@
     var mcfRows = $('mcf-rows');
     if (mcfRows) {
         var mcfSlots = JSON.parse($('mcf-data').textContent || '[]');
-        var mcfSlot = null, mcfSel = '', mcfSep = '/', mcfParent = '', mcfCur = '';
+        var mcfSlot = null, mcfSel = '', mcfParent = '';
 
         var viaText = { link: 'linked', setting: 'saved location', server: 'from Server Settings' };
         var mcfRender = function () {
@@ -229,8 +229,8 @@
 
         var mcfShow = function (r) {
             var list = $('mcf-list');
-            if (!r.ok) { list.innerHTML = '<div class="mcf-empty text-danger">' + esc(r.error || 'Could not open that folder.') + '</div>'; if (r.path) { $('mcf-path').value = r.path; mcfCur = r.path; } return; }
-            mcfCur = r.path; mcfParent = r.parent || ''; mcfSep = r.sep || '/';
+            if (!r.ok) { list.innerHTML = '<div class="mcf-empty text-danger">' + esc(r.error || 'Could not open that folder.') + '</div>'; if (r.path) { $('mcf-path').value = r.path; } return; }
+            mcfParent = r.parent || '';
             $('mcf-path').value = r.path; $('mcf-up').disabled = !mcfParent;
             var html = (r.roots || []).length ? '<div style="padding:4px 8px">' + r.roots.map(function (d) { return '<button type="button" class="btn btn-light btn-sm mr-1" data-dir="' + esc(d) + '">' + esc(d) + '</button>'; }).join('') + '</div>' : '';
             html += (r.entries || []).map(function (e) {
