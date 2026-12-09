@@ -76,7 +76,7 @@ def build(src, out, title, browser):
     pg.goto(tmp.as_uri())
     pg.wait_for_load_state('load')
     footer = ('<div style="width:100%%;font-family:Inter,Arial,sans-serif;font-size:7.5pt;color:#6b7280;padding:0 18mm;display:flex;justify-content:space-between">'
-              '<span>%s &middot; Echelon 3.2</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>' % html.escape(title))
+              '<span>%s &middot; Echelon 3.2.1</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>' % html.escape(title))
     pg.pdf(path=str(DOCS / out), format='A4', print_background=True, display_header_footer=True,
            header_template='<div></div>', footer_template=footer,
            prefer_css_page_size=True, outline=True, tagged=True)
