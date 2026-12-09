@@ -4,6 +4,7 @@
  *   pressed (null when the popup is closed with the x, Esc or a click outside).
  *   EchDialog.alert(title, html, icon)            one OK button
  *   EchDialog.blacklisted(names)                  "This map is blacklisted on the server(s)." plus the map names
+ *   EchDialog.unknownMaps(names, total)           Promise of true / false: write a mapcycle that names maps which are not in Map Config
  *   EchDialog.overwrite(items)                    Promise of true / false: replace files that are already there but do
  *                                                 not hold their map? items = [{ file, dir, why, others[] }]
  *
@@ -101,6 +102,20 @@
             return show({
                 title: 'Overwrite ' + (items.length === 1 ? 'the existing file?' : 'the existing files?'), html: html, icon: 'warning',
                 buttons: [{ label: 'Cancel', value: false, kind: 'light' }, { label: 'Overwrite and download', value: true, kind: 'danger' }]
+            }).then(function (v) { return v === true; });
+        },
+        /** names: map names (plain text) a mapcycle holds that Map Config does not know; total: how many there are in all */
+        unknownMaps: function (names, total) {
+            names = (names || []).filter(Boolean);
+            total = total || names.length;
+            var list = '<ul class="mb-2 mt-2">' + names.slice(0, 15).map(function (n) { return '<li><code>' + esc(n) + '</code></li>'; }).join('') +
+                (total > 15 ? '<li>and ' + (total - 15) + ' more</li>' : '') + '</ul>';
+            var html = '<p class="mb-0">' + (total === 1 ? 'This map is not in Map Config:' : total + ' maps are not in Map Config:') + '</p>' + list +
+                '<p class="mb-2">A name that is spelled wrong, or a map that was removed, can stop the game server from changing to the next map. Add the map to Map Config first, or take it out of the text.</p>' +
+                '<p class="mb-0"><strong>Write the mapcycle anyway?</strong></p>';
+            return show({
+                title: total === 1 ? 'Map not in Map Config' : 'Maps not in Map Config', html: html, icon: 'warning',
+                buttons: [{ label: 'Cancel', value: false, kind: 'light' }, { label: 'Write anyway', value: true, kind: 'danger' }]
             }).then(function (v) { return v === true; });
         },
         /** names: map names (plain text) that were refused because they are blacklisted */

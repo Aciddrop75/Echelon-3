@@ -1,11 +1,12 @@
 <?php
 /**
  * Read / write a mapcycle file. AJAX, JSON answer.
- * POST: t = read | write, slot (a game type code or "default"), data (for write). Header X-CSRF-Token.
+ * POST: t = read | write, slot (a game type code or "default"), data (for write),
+ *       allow_unknown = 1 (write: also accept maps that are not in Map Config). Header X-CSRF-Token.
  */
 $page = "maps";
 $auth_name = 'mapconfig';
-$b3_conn = false;
+$b3_conn = true; // a write checks the map names against the Map Config table
 require '../inc.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -63,10 +64,28 @@ if ($t === 'write') {
     if (strpos($data, "\0") !== false) {
         mcycleJson(false, array('error' => 'The text contains invalid characters.'), 400);
     }
+    $names = array_values(array_unique(mapcycleTextNames($data)));
     // a blacklisted map in a mapcycle is what crashes servers: refuse to write it
-    $bl = mapBlacklistedAmong(array_values(array_unique(mapcycleTextNames($data))));
+    $bl = mapBlacklistedAmong($names);
     if ($bl) {
         mcycleJson(false, array('error' => MAP_BLACKLIST_TEXT . ' Take ' . implode(', ', array_slice($bl, 0, 5)) . (count($bl) > 5 ? ' and ' . (count($bl) - 5) . ' more' : '') . ' out of the text, then write it again. Nothing was written.', 'blacklisted' => $bl));
+    }
+    // a name that is not in Map Config is a typo or a map that was removed, and a server cannot change to it.
+    // Maps that only exist as stock maps of the game are fine, so this is a question and not a refusal.
+    $known = array_flip($db->getMapconfigNames());
+    if ($db->error) {
+        mcycleJson(false, array('error' => 'Map Config could not be read, so the map names in the text could not be checked. Nothing was written.'), 500);
+    }
+    $unknown = array();
+    foreach ($names as $n) {
+        if (!isset($known[strtolower($n)])) { $unknown[] = $n; }
+    }
+    $allowUnknown = (($_POST['allow_unknown'] ?? '') === '1');
+    if ($unknown && !$allowUnknown) {
+        mcycleJson(false, array(
+            'error' => count($unknown) . ' map' . (count($unknown) === 1 ? ' is' : 's are') . ' not in Map Config (' . implode(', ', array_slice($unknown, 0, 5)) . (count($unknown) > 5 ? ' and ' . (count($unknown) - 5) . ' more' : '') . '). Nothing was written.',
+            'unknown' => array_slice($unknown, 0, 50), 'unknown_total' => count($unknown),
+        )); // 200: the page asks the person and sends the text again with allow_unknown=1
     }
     $exists = file_exists($file);
     if (!$exists && !is_writable(dirname($file))) {
@@ -90,7 +109,7 @@ if ($t === 'write') {
     if ((string) @file_get_contents($file, false, null, 0, MAPCYCLE_MAX) !== $data) {
         mcycleJson(false, array('error' => 'The file was written but reading it back gives different text. Is something else changing it?'));
     }
-    echLog('mapconfig', 'Mapcycle ' . $slot . ' written (' . strlen($data) . ' bytes) to ' . $tg['target']);
+    echLog('mapconfig', 'Mapcycle ' . $slot . ' written (' . strlen($data) . ' bytes) to ' . $tg['target'] . ($unknown ? ' with ' . count($unknown) . ' map(s) that are not in Map Config' : ''));
     mcycleJson(true, array('message' => 'Written to ' . $tg['target'] . '.'));
 }
 

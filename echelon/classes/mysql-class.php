@@ -262,6 +262,17 @@ class DB_B3 {
     }
 
     /**
+     * Just the map names, in lower case: a cheap way to check a list somebody typed by hand.
+     * Look at $this->error afterwards: an empty list can also mean the query failed.
+     *
+     * @return array lower case map names
+     */
+    function getMapconfigNames() {
+        $res = $this->query("SELECT mapname FROM mapconfig");
+        return array_map('strtolower', array_column($res['data'], 'mapname'));
+    }
+
+    /**
      * One map by id
      *
      * @return array|null
