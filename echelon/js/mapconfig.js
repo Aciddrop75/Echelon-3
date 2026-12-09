@@ -350,15 +350,24 @@
         if (text.trim() === '') { hint('There is nothing to write.', true); openDrawer(true); return; }
         var tl = target ? target.options[target.selectedIndex].text : 'mapcycle';
         if (!window.confirm('Overwrite the ' + tl + ' mapcycle file on the server with this text (' + parseQueued() + ' maps)?')) { return; }
-        hint('Writing...');
-        post(D.endpoints.cycle, { t: 'write', slot: slot(), data: text }).then(function (r) {
-            if (r.ok) { store('ech.mapcycle', null); hint(r.message || 'The mapcycle file has been written.'); }
-            else {
+        // the server refuses a text with a blacklisted map, and asks first when a map is not in Map Config
+        var write = function (allowUnknown) {
+            hint('Writing...');
+            var fields = { t: 'write', slot: slot(), data: text };
+            if (allowUnknown) { fields.allow_unknown = '1'; }
+            return post(D.endpoints.cycle, fields).then(function (r) {
+                if (r.ok) { store('ech.mapcycle', null); hint(r.message || 'The mapcycle file has been written.'); openDrawer(true); return; }
+                if (r.unknown && r.unknown.length && !allowUnknown) {
+                    hint(r.error || 'Some maps are not in Map Config.', true); openDrawer(true);
+                    var ask = window.EchDialog ? window.EchDialog.unknownMaps(r.unknown, r.unknown_total) : Promise.resolve(window.confirm(r.error + ' Write the mapcycle anyway?'));
+                    return ask.then(function (go) { if (go) { return write(true); } hint('Nothing was written.'); });
+                }
                 hint(r.error || 'The file could not be written.', true);
                 if (r.blacklisted && r.blacklisted.length && window.EchDialog) { window.EchDialog.blacklisted(r.blacklisted); }
-            }
-            openDrawer(true);
-        }).catch(function () { hint('Could not reach the server.', true); });
+                openDrawer(true);
+            });
+        };
+        write(false).catch(function () { hint('Could not reach the server.', true); });
     });
 
     /* ------------------------------------------------------------ pictures from map files (.pk3) */

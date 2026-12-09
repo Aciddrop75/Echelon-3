@@ -3,6 +3,7 @@
 *Echelon 3 upgrades by Aciddrop ([@Aciddrop75](https://github.com/Aciddrop75)), built on Echelon 2 by miltann, dkman123 and contributors.*
 
 ## Releases
+* **Unreleased** - Map Config: *Write file* now checks the map names in the mapcycle text against Map Config (issue #8). A name that Map Config does not know (a typo, or a map that was removed) opens a popup listing the names; the file is written only if you choose *Write anyway*. Maps in `{ }` blocks and comment lines are not checked, and a blacklisted map is still refused.
 * **v3.2** - security hardening and clean-up (details under "Security hardening in v3.2" below), and new install and update guides with screenshots (`docs/INSTALL.md`, `docs/UPDATE.md`, also as PDF). The database upgrade script must be run once (the installer does it); the schema version is now 3.2. After upgrading, passwords are upgraded to bcrypt as people sign in; read the note about going back in `docs/UPDATE.md`.
 * **v3.1** - the *Allow registration* switch (contributed by ForeverNight), the GNU GPL v3 licence, and Map Config: a damaged map file can be replaced after a prompt, a `.pk3` whose file name differs from its map no longer makes a second entry, a map blacklist, TGA pictures, and room for 500 characters of custom game types (details under "Damaged map files, renamed files, blacklist, TGA" below). The database upgrade script must be run once (the installer does it); the schema version is now 3.1.
 * **v3.0** - the first Echelon 3 release.
