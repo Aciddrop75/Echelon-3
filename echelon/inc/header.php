@@ -110,6 +110,10 @@ $brand_cls = $brand['custom'] ? ' brand-custom' . ($brand['only'] ? ' logo-only'
         <div class="dropdown-menu">
             <?php
             $switch_target = $detail_to_index[$this_cur_page] ?? $this_cur_page;
+            if($this_cur_page == 'plugin.php') { // stay on the same plugin page (the table number is per game, so it is dropped)
+                $switch_pl = (string) filter_input(INPUT_GET, 'pl');
+                $switch_target = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $switch_pl) ? 'plugin.php?pl='.$switch_pl : 'index.php';
+            }
             $switch_sep = (strpos($switch_target, '?') === false) ? '?' : '&';
             foreach($games_list as $g) :
                 $cur = ((int) $g['id'] === (int) $game);
