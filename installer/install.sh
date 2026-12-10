@@ -20,7 +20,7 @@ SQL_DIR="$HERE/sql"
 # shellcheck source=lib/common.sh
 source "$HERE/lib/common.sh"
 
-NEW_VER="$(tr -d '[:space:]' < "$APP_SRC/version.txt" 2>/dev/null || echo v3.2.1)"
+NEW_VER="$(tr -d '[:space:]' < "$APP_SRC/version.txt" 2>/dev/null || echo v3.2.2)"
 
 usage() {
 cat <<EOF
