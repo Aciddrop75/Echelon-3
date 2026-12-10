@@ -245,15 +245,15 @@ class chatlogs extends plugins {
             <div class="col-lg-11 mx-auto my-2">
             <div class="card my-2">
             <h5 class="card-header" title="Change chatlogger settings and check recent chats">Chatlogger</h5>            
-            <div class="card-body table table-hover table-sm table-responsive">
+            <div class="card-body">
 
             <form action="plugin.php" method="get" id="chats-header">
             <h5 class="my-2">Select Chatlog</h5>
-            <div class="col justify-center">
             <div class="form-group row">
-                <label class="col-sm-4 col-form-label" for="v">Select a Table:</label>
-            <div class="col">
-                <select class="form-control" name="v">';
+                <label class="col-sm-4 col-form-label" for="chat-table-select">Select a Table:</label>
+            <div class="col-sm-8">
+            <div class="input-group">
+                <select class="custom-select" name="v" id="chat-table-select">';
 
         ## select table
         $i = 0;
@@ -272,9 +272,11 @@ class chatlogs extends plugins {
         endwhile;
 
         $content .= '</select>
-            <input type="hidden" name="pl" value="'.__CLASS__.'" />
+                <div class="input-group-append">
+                    <button class="btn btn-primary" value="Select" type="submit">Select</button>
+                </div>
             </div>
-                <button class="btn btn-primary" value="Select" type="submit">Select</button>
+            <input type="hidden" name="pl" value="'.__CLASS__.'" />
             </div>
             </div>
             </form>';
@@ -283,27 +285,28 @@ class chatlogs extends plugins {
         if($mem->reqLevel('chats_edit_tables')) :
 
             $content .= '
-                <form class="my-5" action="'.PATH.'lib/plugins/'.__CLASS__.'/actions.php" method="post" id="c-settings">
-                    <h5 class="my-2 chat-fh">Table Settings</h5>
-                <div class="col justify-center">
-                <div class="form-group col">
+                <form class="my-4" action="'.PATH.'lib/plugins/'.__CLASS__.'/actions.php" method="post" id="c-settings">
+                <h5 class="my-2 chat-fh">Table Settings</h5>
 
                 <div class="form-group row">
-                    <label class="col-sm-4 col-form-label" id="tables">MySQL Table Names</label>
+                    <label class="col-sm-4 col-form-label" for="tables">MySQL Table Names</label>
                 <div class="col-sm-8">
-                    <input type="text" name="tables" id="tables" class="form-control" value="'. implode(',', $this->getTables()) .'" />
+                    <input type="text" name="tables" id="tables" class="form-control" value="'. htmlspecialchars(implode(',', $this->getTables())) .'" />
                 </div>
                 </div>
 
                 <div class="form-group row">
-                    <label class="col-sm-4 col-form-label" id="table-names">Name</label>
+                    <label class="col-sm-4 col-form-label" for="table-names">Name</label>
                 <div class="col-sm-8">
-                    <input type="text" name="table-names" id="table-names" class="form-control" value="'. implode(',', $this->getTablesNames()) .'" />
+                    <input type="text" name="table-names" id="table-names" class="form-control" value="'. htmlspecialchars(implode(',', $this->getTablesNames())) .'" />
+                    <small class="form-text text-muted">Separate each table with a comma (eg. chatlog,chatlog2), and the names the same way (eg. MW2 Chat, MW3 Chat). Put the names in the same order as the tables.</small>
                 </div>
                 </div>
-                    <small>Please specify each table seperate by a comma (eg. chatlog,chatlog2), and the same with the names (eg. MW2 Chat, MW3 Chat). Put the corresponding names and tables in the same order.</small>
-                    <button class="btn btn-primary float-right my-2" value="Edit Settings" type="submit">Edit Settings</button>
-                </div>            
+
+                <div class="form-group row">
+                <div class="col-sm-8 offset-sm-4 text-right">
+                    <button class="btn btn-primary" value="Edit Settings" type="submit">Edit Settings</button>
+                </div>
                 </div>
                 </form>';
 
@@ -313,10 +316,11 @@ class chatlogs extends plugins {
             $content .= '<hr/><form action="'.PATH.'lib/plugins/'.__CLASS__.'/actions.php" method="post" id="tb-form">
 
             <div class="form-group row">
-                <label class="col-sm-4 col-form-label chat-fh">Talk Back to the server:</label>
-            <div class="input-group col">
+                <label class="col-sm-4 col-form-label chat-fh" for="talkback">Talk Back to the server:</label>
+            <div class="col-sm-8">
+            <div class="input-group">
                 <input class="form-control" type="text" name="talkback" id="talkback" required>
-                <select class="form-control" name="srv" id="tb-srv">';
+                <select class="custom-select" name="srv" id="tb-srv" style="max-width: 40%;">';
 
             $i = 1;
 
@@ -328,9 +332,13 @@ class chatlogs extends plugins {
 
             endforeach;
 
-            $content .=	'</select></div>
+            $content .=	'</select>
+                <div class="input-group-append">
                     <button id="tb-sub" class="btn btn-primary" value="Talk Back" type="submit">Talk Back</button>
                 </div>
+            </div>
+            </div>
+            </div>
                 </form>';
         endif;
 
@@ -339,7 +347,8 @@ class chatlogs extends plugins {
         if($logic['num_rows'] > 0) :
 
             $content .= '	
-                <table width="100%" id="chat" rel="'. $table_num .'">
+                <div class="table-responsive">
+                <table width="100%" class="table table-hover table-sm" id="chat" rel="'. $table_num .'">
                     <thead>
                         <tr>
                             <th>ID</th>
@@ -358,7 +367,7 @@ class chatlogs extends plugins {
 
             $content .= $this->buildLines($logic['data']);
   
-            $content .= '</tbody></table>';
+            $content .= '</tbody></table></div>';
             $content .= '<form id="chatform" name="chatform" action="plugin.php" method="get">';
             
             $content .= '<input type="hidden" id="pl" name="pl" value="chatlogs" />';

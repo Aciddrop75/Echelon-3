@@ -7,11 +7,17 @@ $pagination = false; // this page requires the pagination part of the footer
 $query_normal = false;
 require 'inc.php';
 
-if(!isset($_GET['pl']) || $_GET['pl'] == '')
-    //sendError('plug'); // send to error page with no plugin specified error
+$plugin = (string) filter_input(INPUT_GET, 'pl');
+
+// no plugin named, or one that is not switched on for this game (eg. after changing game): go to the dashboard
+// instead of a blank page
+if(!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $plugin) || !isset($plugins_class) || !isset($plugins_class[$plugin])) {
+    if($plugin !== '') {
+        set_error('The '. htmlspecialchars($plugin, ENT_QUOTES) .' plugin is not turned on for this game.');
+    }
+    send('index.php');
     exit;
-else
-    $plugin = addslashes(cleanvar($_GET['pl']));
+}
 	
 $varible = NULL;
 if(isset($_GET['v']))
