@@ -2,9 +2,9 @@
 
 **Echelon 3** is the B3 administration website for Urban Terror and other Quake 3 based games, rebuilt for PHP 8.1 and newer. This guide installs a **brand-new** Echelon on a Linux or Windows server.
 
-> **Already running Echelon 2, 3.0, 3.1, 3.2 or 3.2.1?** Do not use this guide. Use the [Update Guide](UPDATE.md): it backs everything up first and keeps your users, servers and settings.
+> **Already running Echelon 2, 3.0, 3.1, 3.2, 3.2.1 or 3.2.2?** Do not use this guide. Use the [Update Guide](UPDATE.md): it backs everything up first and keeps your users, servers and settings.
 
-> *About the pictures:* the terminal screenshots in this guide are real captures of the 3.2 package, so the version numbers in them read **v3.2** (and the footer picture reads **v3.2.1**). On your screen they read **v3.2.2**; everything else is the same.
+> *About the pictures:* the terminal screenshots in this guide are real captures of the 3.2 package, so the version numbers in them read **v3.2** (and the footer picture reads **v3.2.1**). On your screen they read **v3.2.3**; everything else is the same.
 
 **Quick links:** [Releases (download)](https://github.com/Aciddrop75/Echelon-3/releases/latest) · [Source code](https://github.com/Aciddrop75/Echelon-3) · [README](https://github.com/Aciddrop75/Echelon-3/blob/master/README.md) · [What is new (CHANGES)](https://github.com/Aciddrop75/Echelon-3/blob/master/CHANGES.md) · [Update Guide](UPDATE.md) · [User Guide (PDF)](Echelon-3-User-Guide.pdf) · [Report a problem](https://github.com/Aciddrop75/Echelon-3/issues)
 
@@ -41,7 +41,7 @@
 
 Choose one:
 
-* **Download the package** from the [latest release](https://github.com/Aciddrop75/Echelon-3/releases/latest) (`Echelon-3.2.2.zip`) and unpack it. You get a folder `Echelon-3` with the website (`echelon/`), the installer (`installer/`) and these guides (`docs/`).
+* **Download the package** from the [latest release](https://github.com/Aciddrop75/Echelon-3/releases/latest) (`Echelon-3.2.3.zip`) and unpack it. You get a folder `Echelon-3` with the website (`echelon/`), the installer (`installer/`) and these guides (`docs/`).
 * **Or clone the repository** (needs Git):
 
     ```bash
@@ -230,7 +230,7 @@ Echelon 3 keeps a link to each real mapcycle file in its `mapcycle` folder. Wind
 
     ![Adding a server](images/add-server.png)
 
-5. The footer of every page shows the version. After this guide it says **Echelon v3.2.2**.
+5. The footer of every page shows the version. After this guide it says **Echelon v3.2.3**.
 
     ![The footer shows the version](images/v32-footer.png)
 
@@ -326,4 +326,4 @@ If you are stuck, [open an issue](https://github.com/Aciddrop75/Echelon-3/issues
 
 ---
 
-*Echelon 3 is a fork of [Echelon 2](https://github.com/dkman123/Echelon-2) by dkman123, built on the work of WatchMiltan, Eire32 and the Big Brother Bot team. Licence: GNU GPL v3 or later. Guide version 3.2.2.*
+*Echelon 3 is a fork of [Echelon 2](https://github.com/dkman123/Echelon-2) by dkman123, built on the work of WatchMiltan, Eire32 and the Big Brother Bot team. Licence: GNU GPL v3 or later. Guide version 3.2.3.*
