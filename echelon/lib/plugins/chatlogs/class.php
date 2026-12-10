@@ -48,9 +48,21 @@ class chatlogs extends plugins {
         global $config; // get the site config
         global $game; // current game id
 
-        $this->tables = explode(',', $config['cosmos']['chats_table_'.$game]);
+        // Tables and names come from ech_config (chats_table_<game id> / chats_names_<game id>). Nothing creates
+        // those rows when a game is added, so fall back to B3's standard 'chatlog' table when they are missing.
+        $tables = self::splitList($config['cosmos']['chats_table_'.$game] ?? '');
+        $names = self::splitList($config['cosmos']['chats_names_'.$game] ?? '');
 
-        $this->tables_names = explode(',', $config['cosmos']['chats_names_'.$game]);	
+        if(empty($tables)) {
+            $tables = array('chatlog');
+        }
+        if(empty($names)) {
+            $default_name = $config['game']['name_short'] ?? ($config['game']['name'] ?? '');
+            $names = count($tables) == 1 && $default_name !== '' ? array($default_name) : $tables;
+        }
+
+        $this->tables = $tables;
+        $this->tables_names = $names;
 
         parent::setTitle('Chatlogger');
         parent::setVersion(1.0);
@@ -63,6 +75,36 @@ class chatlogs extends plugins {
 
     public function __destruct() {
         parent::__destruct();
+    }
+
+    /**
+     * Split a comma separated settings value into a trimmed list, dropping empty entries
+     */
+    private static function splitList($value) {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $value)), 'strlen'));
+    }
+
+    /**
+     * Is this a safe MySQL table name (letters, digits, underscore, optional db. prefix)?
+     * Table names cannot be bound as query parameters, so they are checked before going into SQL.
+     */
+    public static function validTableName($table) {
+        return is_string($table) && preg_match('/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/', $table) === 1;
+    }
+
+    /**
+     * Return the table name for a table number, or false if there is no such (valid) table
+     */
+    private function tableByNum($table_num) {
+        $tables = $this->getTables();
+        $num = (int) $table_num;
+        if(!is_numeric($table_num) && $table_num !== null && $table_num !== '') {
+            return false;
+        }
+        if(!isset($tables[$num]) || !self::validTableName($tables[$num])) {
+            return false;
+        }
+        return $tables[$num];
     }
 
     protected function getTables() {
@@ -144,29 +186,19 @@ class chatlogs extends plugins {
      */
     private function pageLogic($table_num, $chatlimit, $chatoffset) {
 
-        if(empty($table_num)) {
-            $table_name = 'chatlog';
-            $table_num = 0;
-        }
-
-        $tables = $this->getTables();
-        $tables_names = $this->getTablesNames();
-
-        if(is_numeric($table_num)) {
-            $table_name = $tables[$table_num];
-        }
-        else {
-            return false;
+        $table_name = $this->tableByNum($table_num);
+        if($table_name === false) {
+            return false; // no such table configured
         }
 
         $db = DB_B3::getPointer(); // get the db pointer
 
         $query = "SELECT id, msg_time, msg_type, client_id, client_name, client_team, msg 
-                    FROM ". $table_name ." ORDER BY msg_time DESC LIMIT " . $chatlimit . " OFFSET " . $chatoffset;
+                    FROM ". $table_name ." ORDER BY msg_time DESC LIMIT " . (int) $chatlimit . " OFFSET " . (int) $chatoffset;
 
         $results = $db->query($query); // run the query
 
-        if($db->error) { // if there is an error
+        if($db->error) { // if there is an error (eg. the table does not exist in the B3 database)
             return NULL;
         }
 
@@ -182,32 +214,27 @@ class chatlogs extends plugins {
         global $mem;
         global $config; // get the config servers data
 
-        if(filter_input(INPUT_GET, 'chatlimit')) {
-            $chatlimit = filter_input(INPUT_GET, 'chatlimit');
-        }
-        else {
+        $chatlimit = (int) filter_input(INPUT_GET, 'chatlimit', FILTER_VALIDATE_INT, array('options' => array('min_range' => 1, 'max_range' => 5000)));
+        if($chatlimit < 1) {
             $chatlimit = 250;
         }
 
-        if(filter_input(INPUT_GET, 'chatoffset')) {
-            $chatoffset = filter_input(INPUT_GET, 'chatoffset');
-        }
-        else {
-            $chatoffset = 0;
-        }
+        $chatoffset = (int) filter_input(INPUT_GET, 'chatoffset', FILTER_VALIDATE_INT, array('options' => array('min_range' => 0)));
 
-        $db_error = false;
+        $table_num = (is_numeric($table_num) && (int) $table_num >= 0) ? (int) $table_num : 0;
+
         $logic = $this->pageLogic($table_num, $chatlimit, $chatoffset);
 
-        if($logic == false) {
-            set_error('The chatlogs table you asked for does not exist, please select a real table.');
+        // strict checks: a failed query returns NULL, and NULL == false is true in PHP
+        if($logic === false) {
+            set_error('The chatlogs table you asked for is not in the Chatlogger settings, please select a real table.');
+            $logic = array('data' => array(), 'num_rows' => 0);
         }
-        elseif($logic == NULL) {
-            $db_error = true;
-        }
-                
-        if($db_error) {
-            return 'There was a database error in retrieving the chatlogs';
+        elseif($logic === NULL) {
+            $db = DB_B3::getPointer();
+            set_error('Could not read the chatlog table "'. htmlspecialchars((string) $this->tableByNum($table_num)) .'" from the B3 database. Check the table name in the Chatlogger table settings below.'
+                . (!empty($db->error_msg) ? ' ('. $db->error_msg .')' : ''));
+            $logic = array('data' => array(), 'num_rows' => 0);
         }
 
         ## matching up tables
@@ -311,10 +338,6 @@ class chatlogs extends plugins {
 
         if($logic['num_rows'] > 0) :
 
-            if(empty($table_num)) {
-                $table_num = 0;
-            }
-
             $content .= '	
                 <table width="100%" id="chat" rel="'. $table_num .'">
                     <thead>
@@ -410,18 +433,26 @@ EOD;
 
     private function getLastChatsDB($table_num, $id) {
 
+        $data = array();
+
+        $table = $this->tableByNum($table_num); // get the table from settings array
+        if($table === false) {
+            return $data;
+        }
+
         $db = DB_B3::getPointer(); // get the db pointer
-
-        $tables = $this->getTables(); // make an array from the tables list
-
-        $table = $tables[$table_num]; // get the table from settings array
+        $id = (int) $id;
 
         $query = 'SELECT id, msg_time, msg_type, client_id, client_name, msg 
             FROM '. $table .' WHERE id > ? ORDER BY id DESC LIMIT 25';
 
-        $stmt = $db->mysql->prepare($query) or die('Database Error'. $db->mysql->error);
-        $stmt->bind_param('i', $id);
-        $stmt->execute();
+        try {
+            $stmt = $db->mysql->prepare($query);
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+        } catch (mysqli_sql_exception $e) {
+            return $data;
+        }
 
         $stmt->bind_result($id, $msg_time, $msg_type, $client_id, $client_name, $msg);
 
@@ -507,32 +538,28 @@ EOD;
         $dbl = DBL::getInstance(); // get Echelon db pointer
         $db = DB_B3::getPointer(); // get B3 Db pointer
 
-        $tables_array = explode(',', $tables);
+        $tables_array = self::splitList($tables);
+        $names_array = self::splitList($names);
 
-        foreach($tables_array as $table) : // check each table exists
-            $query = "SELECT id FROM $table LIMIT 1";
+        if(empty($tables_array) || count($tables_array) != count($names_array)) {
+            return false;
+        }
 
-            if(!$stmt = $db->mysql->prepare($query)) { // if table does not exist then prepare will fail
-                return false; // if not return false
+        foreach($tables_array as $table) : // check each table name is safe and exists in the B3 database
+            if(!self::validTableName($table)) {
+                return false;
+            }
+            try {
+                $stmt = $db->mysql->prepare("SELECT id FROM $table LIMIT 1"); // throws if the table does not exist
+                $stmt->close();
+            } catch (mysqli_sql_exception $e) {
+                return false;
             }
         endforeach;
 
-        // Update the tables row If no entry to update, a new one is added
-        $result = $dbl->setSettings($tables, 'chats_table_'.$game, 's');
-        if(!$result) {
-            $result = $dbl->addSettings($tables, 'chats_table_'.$game, 's');
-        }
-        if(!$result) {
-            return false; 
-        }
-
-        // Update the names row. If no entry to update, a new one is added
-        $result_n = $dbl->setSettings($names, 'chats_names_'.$game, 's');
-        if(!$result_n)
-        $result_n = $dbl->addSettings($names, 'chats_names_'.$game, 's');
-        if(!$result_n) {
-            return false;
-        }
+        // saveSetting updates the row, or adds it when this game has no chatlogger settings yet
+        $dbl->saveSetting('chats_table_'.$game, implode(',', $tables_array));
+        $dbl->saveSetting('chats_names_'.$game, implode(',', $names_array));
 
         return true;
     }

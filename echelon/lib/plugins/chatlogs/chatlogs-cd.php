@@ -33,13 +33,26 @@ while($i < $num_tables) : // write and preform query for each server
     if(empty($table_name))
             $table_name = 'chatlog';
 
+    $records[$i] = array();
+    $num_rows_[$i] = 0;
+
+    if(!chatlogs::validTableName($table_name)) { // table names cannot be bound, so only allow safe names
+        $i++;
+        continue;
+    }
+
     // write query
-    $query[$i] = "SELECT id, msg_time, msg_type, msg FROM $table_name WHERE client_id = $cid ORDER BY msg_time DESC LIMIT $limit_rows OFFSET $offset";
+    $query[$i] = "SELECT id, msg_time, msg_type, msg FROM $table_name WHERE client_id = ". (int) $cid ." ORDER BY msg_time DESC LIMIT ". (int) $limit_rows ." OFFSET ". (int) $offset;
 
     $db = DB_B3::getPointer();
 
-    // run query
-    $results = $db->mysql->query($query[$i]) or die('DB Error');
+    // run query (a missing table shows as no chats instead of stopping the whole page)
+    try {
+        $results = $db->mysql->query($query[$i]);
+    } catch (mysqli_sql_exception $e) {
+        $i++;
+        continue;
+    }
 
     while($row = $results->fetch_object()) :
         $records[$i][] = array(
