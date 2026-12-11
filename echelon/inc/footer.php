@@ -17,7 +17,7 @@ endif;
 
 <footer class="app-footer">
     <span>Echelon <?php echo htmlspecialchars((string) ECH_VERSION, ENT_QUOTES); ?> &middot; based on the work of WatchMiltan, Eire32 &amp; Big Brother Bot</span>
-    <span><a href="https://github.com/dkman123/Echelon-2" rel="noopener">Echelon on GitHub</a></span>
+    <span><a href="https://github.com/Aciddrop75/Echelon-3" target="_blank" rel="noopener">Echelon 3 on GitHub</a></span>
 </footer>
 
 </div><!-- close .main -->
