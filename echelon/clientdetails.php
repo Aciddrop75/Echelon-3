@@ -159,9 +159,12 @@ require 'inc/header.php';
 </table>
 </div></div></div>
 
-<!-- Start Echelon Actions Panel -->
-
+<!-- Actions (Ban etc.) and Information Tables (Penalties etc.) sit side by side on wide screens -->
 <div class="container">
+<div class="row cd-dock">
+
+<!-- Start Echelon Actions Panel -->
+<div class="col-xl-6 cd-dock-col">
 <div class="card">
 <div class="card-header">
 <ul class="nav nav-pills nav-fill mx-2" role="tablist">
@@ -397,11 +400,10 @@ require 'inc/header.php';
 </div><!-- end #actions -->
 </div>
 </div>
-</div>
+</div><!-- end actions column -->
 
 <!-- Start Information Tables Panel -->
-
-<div class="container my-2">
+<div class="col-xl-6 cd-dock-col">
 <div class="card">
 <div class="card-header">
     <ul class="nav nav-pills nav-fill" role="tablist">
@@ -706,6 +708,9 @@ EOD;
 </div>
 </div>
 </div>
+</div><!-- end information tables column -->
+
+</div><!-- end .cd-dock -->
 </div>
 
 <?php

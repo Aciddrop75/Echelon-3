@@ -483,6 +483,16 @@ div#actions { margin-bottom: 25px; }
 .cd-open-close:hover, .cd-slide, #cd-h-admin:hover, #cd-h-pen:hover { cursor: pointer; }
 .unban-form { display: inline; }
 .xlr { height: 7px; }
+/* Actions (Ban etc.) and the Penalties etc. tables docked side by side, same width and height */
+.cd-dock { margin-left: -9px; margin-right: -9px; }
+.cd-dock-col { display: flex; flex-direction: column; padding-left: 9px; padding-right: 9px; }
+.cd-dock-col > .card { flex: 1 1 auto; min-width: 0; }
+.cd-dock-col .nav-pills { flex-wrap: wrap; }
+@media (min-width: 1200px) {
+    /* half-width card: give the form inputs the rest of the row instead of a third of it */
+    .cd-dock .tab-content .form-row > .col-md-4 { flex: 0 0 66.666667%; max-width: 66.666667%; }
+    .cd-dock #reason { width: 100%; }
+}
 
 /* ---------- Responsive --------------------------------------------------- */
 @media (max-width: 1199px) {
