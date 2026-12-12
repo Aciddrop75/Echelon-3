@@ -106,7 +106,7 @@ require 'inc/header.php';
 if(!$db->error) :
 ?>
 
-<div class="container my-2" style="max-width:95%">
+<div class="container ech-page">
 <div class="card">
 <div class="card-header">
     <h5 class="my-auto">Reports
@@ -133,7 +133,7 @@ if(!$db->error) :
                     </select>
                 </td>
                 <td>
-                    <button id="runreport" type="submit">Run Report</button>
+                    <button id="runreport" class="btn btn-primary btn-sm" type="submit">Run Report</button>
                     &nbsp; &nbsp;
                 </td>
             </tr>

@@ -242,13 +242,13 @@ class chatlogs extends plugins {
         $num_tables = count($tables_names);
 
         $content = '
-            <div class="col-lg-11 mx-auto my-2">
+            <div class="container ech-page">
             <div class="card my-2">
-            <h5 class="card-header" title="Change chatlogger settings and check recent chats">Chatlogger</h5>            
+            <div class="card-header" title="Change chatlogger settings and check recent chats"><h5 class="my-auto">Chatlogger</h5></div>            
             <div class="card-body">
 
             <form action="plugin.php" method="get" id="chats-header">
-            <h5 class="my-2">Select Chatlog</h5>
+            <h6>Select Chatlog</h6>
             <div class="form-group row">
                 <label class="col-sm-4 col-form-label" for="chat-table-select">Select a Table:</label>
             <div class="col-sm-8">
@@ -286,7 +286,7 @@ class chatlogs extends plugins {
 
             $content .= '
                 <form class="my-4" action="'.PATH.'lib/plugins/'.__CLASS__.'/actions.php" method="post" id="c-settings">
-                <h5 class="my-2 chat-fh">Table Settings</h5>
+                <h6 class="chat-fh">Table Settings</h6>
 
                 <div class="form-group row">
                     <label class="col-sm-4 col-form-label" for="tables">MySQL Table Names</label>

@@ -113,13 +113,13 @@ require 'inc/header.php';
 if(!$db->error) :
 ?>
 
-<div class="container my-2 container-wide">
+<div class="container ech-page">
 <div class="card">
 <div class="card-header">
     <h5 class="my-auto">Client Listings
     <small class="my-1 float-sm-right"><?php echo echClean($game_name); ?></small>
     </h5>
-    <?php
+    <div class="card-sub"><?php
     if($search_type == "all") {
         echo 'You are searching all clients that match <strong>'.tableClean($search_string).'</strong>. There are <strong>'. $total_rows .'</strong> entries matching your request.';
     }
@@ -141,7 +141,7 @@ if(!$db->error) :
     elseif($search_type == 'ip') {
         echo 'You are searching all clients IP addresses for <strong>'.tableClean($search_string).'</strong>. There are <strong>'. $total_rows .'</strong> entries matching your request.';
     }
-    ?>
+    ?></div>
 </div>
     <div class="card-body table table-hover table-sm table-responsive">
     <table width="100%">

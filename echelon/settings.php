@@ -13,8 +13,8 @@ $token_settings = genFormToken('settings');
 
 require 'inc/header.php';
 ?>
-<div class="container">
-<div class="card card-signin my-2">
+<div class="container ech-page">
+<div class="card my-2">
 <h5 class="card-header">Echelon Settings</h5>
 <div class="card-body">
     <form action="actions/settings.php" method="post" id="settings-f">

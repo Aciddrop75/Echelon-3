@@ -78,7 +78,7 @@ $query_limit = sprintf("%s LIMIT %s, %s", $query, $start_row, $limit_rows); // a
 require 'inc/header.php';
 
 ?>
-<div class="col-lg-11 mx-auto my-2" style="max-width:96%">
+<div class="container ech-page">
 <div class="card my-2">
 <?php
 if(!$db->error) :

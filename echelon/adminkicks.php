@@ -59,7 +59,7 @@ require 'inc/header.php';
 
 if(!$db->error) :
 ?>
-<div class="col-lg-11 mx-auto my-2">
+<div class="container ech-page">
 <div class="card my-2">
 <div class="card-header">
     <h5 class="my-auto">Admin Kicks</h5></div>

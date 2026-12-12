@@ -100,28 +100,27 @@ class xlrstats extends plugins {
             $data = '<div class="tab-pane fade" id="setxlr" role="tabpanel" aria-labelledby="setxlr-tab">
                 <div class="col justify-center">
                     <form action="lib/plugins/'.__CLASS__.'/actions.php" method="post">
-                        <div class="form-row">    
+                        <div class="form-row">
                             <label class="col-form-label col-sm-4" for="xlr-name">Fixed Name</label>
-                            <div class="col-md-4">    
+                            <div class="col-md-4">
                                 <input class="form-control" type="text" name="fixed-name" value="'. $this->xlr_fixed_name .'" id="xlr-name" />
                             </div>
                         </div>
                         <div class="form-row">
-                            <label class="col-sm-4 my-2" for="xlr-hide">Hide Stats?</label>
-
-                            <div class="col-md-24 my-2">
-                                <label class="switch" name="pb" id="pb">
+                            <label class="col-sm-4 my-2" for="xlr-hid">Hide Stats?</label>
+                            <div class="col my-2">
+                                <label class="switch">
                                 <input type="checkbox" name="hidden" id="xlr-hid" '.$hide.'>
                                 <span class="slider round"></span>
-                                </label></div></div>                    
-                                <input type="hidden" name="cid" value="'.$cid.'" />
-                                <input type="hidden" name="token" value="'. $xlr_token .'" />
-                                <button class="btn btn-primary float-right my-auto" type="submit" name="xlrstats-sub">Save Changes</button>
+                                </label>
                             </div>
                         </div>
+                        <input type="hidden" name="cid" value="'.$cid.'" />
+                        <input type="hidden" name="token" value="'. $xlr_token .'" />
+                        <button class="btn btn-primary float-right my-auto" type="submit" name="xlrstats-sub">Save Changes</button>
                     </form>
                 </div>
-                </div>';
+            </div>';
 		
             return $data;
 			

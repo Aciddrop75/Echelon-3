@@ -38,7 +38,7 @@ require 'inc/header.php';
 
 ?>
 
-<div class="container my-2" style="max-width:95%">
+<div class="container ech-page">
 <div class="card">
 <div class="card-header">
     <h5 class="my-auto">Game Maps
@@ -71,11 +71,11 @@ require 'inc/header.php';
                     <input id="data" name="data" type="text" value="<?php echo echClean($data); ?>" maxlength="64" />
                 </td>
                 <td>
-                    <button id="lm-search" type="button" onclick="doSearch()">Search</button>
+                    <button id="lm-search" class="btn btn-primary btn-sm" type="button" onclick="doSearch()">Search</button>
                     &nbsp; &nbsp;
-                    <button id="add"  type="button" onclick="doAdd()">Add</button>
+                    <button id="add" class="btn btn-secondary btn-sm" type="button" onclick="doAdd()">Add</button>
                     &nbsp; &nbsp;
-                    <button id="remove"  type="button" onclick="doDelete()">Delete</button>
+                    <button id="remove" class="btn btn-outline-danger btn-sm" type="button" onclick="doDelete()">Delete</button>
                 </td>
             </tr>
             <tr>

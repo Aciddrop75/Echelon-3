@@ -37,11 +37,12 @@ require 'inc/header.php';
 
 if($is_add) : ?>
 
-<a href="settings-games.php" class="float-left">&laquo; Go Back</a>
-
-<div class="container my-2">
-<div class="card card-signin my-2">
-<h5 class="card-header">Add Game</h5>
+<div class="container ech-page">
+<div class="card my-2">
+<div class="card-header">
+    <h5 class="my-auto">Add Game</h5>
+    <a href="settings-games.php" class="btn btn-sm btn-secondary"><i class="fas fa-arrow-left mr-1"></i> Back</a>
+</div>
 <div class="card-body">
     
     <form action="actions/settings-game.php" method="post">
@@ -104,43 +105,26 @@ if($is_add) : ?>
 </div></div></div>
 <?php else: ?>
 
-<span class="float-left">
-    <?php
+<?php
     $this_cur_page = basename(($_SERVER['SCRIPT_NAME'] ?? null));
     $games_list = $dbl->getGamesList();
-    $idx = 0;
-    $count = count($games_list);
-    $count--; // minus 1
-    while($idx <= $count) :
-
-        if($game == $games_list[$idx]['id']) {
-            $selected = 'game-cur';
-            $warning_game = NULL;
-        } else {
-            $selected = NULL;
-            $warning_game = '&amp;w=game';
-        }
-
-        echo '<a href="'.PATH . $this_cur_page .'?game='. $games_list[$idx]['id'] . $warning_game .'" title="Switch to this game" class="'. $selected .'">'. echClean($games_list[$idx]['name_short']) .'</a>';
-
-        if($count != $idx) {
-            echo ' - ';
-        }
-
-        $idx++;
-    endwhile;
-    ?>
-</span>
-<br />
-
-<div class="container my-2">
-<div class="card card-signin my-2">
-<h5 class="card-header">Game Settings for <?php echo echClean($game_name); ?>
-<small><a href="settings-games.php?t=add" class="float-right" title="Add a Game (DB) to Echelon">Add Game &raquo;</a></small>
-</h5>
-
-
+?>
+<div class="container ech-page">
+<div class="card my-2">
+<div class="card-header">
+    <h5 class="my-auto">Game Settings for <?php echo echClean($game_name); ?></h5>
+    <a href="settings-games.php?t=add" class="btn btn-sm btn-primary" title="Add a Game (DB) to Echelon"><i class="fas fa-plus mr-1"></i> Add Game</a>
+</div>
 <div class="card-body">
+<?php if(count($games_list) > 1) : ?>
+<div class="game-picker" role="group" aria-label="Choose the game to edit">
+    <span class="form-hint">Game:</span>
+    <?php foreach($games_list as $g) :
+        $is_cur = ($game == $g['id']);
+        echo '<a href="'.PATH . $this_cur_page .'?game='. $g['id'] . ($is_cur ? '' : '&amp;w=game') .'" title="Switch to this game" class="btn btn-sm '. ($is_cur ? 'btn-primary' : 'btn-secondary') .'">'. echClean($g['name_short']) .'</a>';
+    endforeach; ?>
+</div>
+<?php endif; ?>
 
 <form id="frm" action="actions/settings-game.php" method="post">
     

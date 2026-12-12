@@ -75,7 +75,7 @@ require 'inc/header.php';
 if(!$db->error) :
 ?>
 
-<div class="col-lg-11 mx-auto my-2">
+<div class="container ech-page">
 <div class="card my-2">
 <h5 class="card-header">Inactive Admins</h5>
 <div class="card-body table table-hover table-sm table-responsive">

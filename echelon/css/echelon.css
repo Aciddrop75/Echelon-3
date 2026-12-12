@@ -488,8 +488,10 @@ div#actions { margin-bottom: 25px; }
 .cd-dock-col { display: flex; flex-direction: column; padding-left: 9px; padding-right: 9px; }
 .cd-dock-col > .card { flex: 1 1 auto; min-width: 0; }
 .cd-dock-col .nav-pills { flex-wrap: wrap; }
-@media (min-width: 1200px) {
-    /* half-width card: give the form inputs the rest of the row instead of a third of it */
+/* side by side only where both cards have room (the tables need the wider share), stacked full width below that */
+@media (min-width: 1500px) {
+    .cd-dock .cd-dock-actions { flex: 0 0 41.666667%; max-width: 41.666667%; }
+    .cd-dock .cd-dock-tables { flex: 0 0 58.333333%; max-width: 58.333333%; }
     .cd-dock .tab-content .form-row > .col-md-4 { flex: 0 0 66.666667%; max-width: 66.666667%; }
     .cd-dock #reason { width: 100%; }
 }
@@ -880,3 +882,57 @@ html.theme-boot * { transition: none !important; }
 .ap-logo-dark { background: var(--ink); border-color: transparent; }
 .ap-logo-light { background: #fff; }
 .ap-logo-note { flex: 1 1 240px; font-size: 13px; }
+
+/* ==========================================================================
+   Uniform page layout
+   Every page wraps its cards in .container.ech-page, so all pages share the
+   same width (the full content area, up to 1480px), the same left edge and the
+   same gap between cards. Card headers, header actions and forms look the same
+   everywhere.
+   ========================================================================== */
+.content .ech-page { width: 100%; max-width: 1480px; margin: 0 auto 0 0; padding: 0; }
+.content .ech-page > .card,
+.content .ech-page > form > .card,
+.content .ech-page .card.my-2 { margin-top: 0 !important; margin-bottom: 18px !important; }
+.content .ech-page > .alert { margin: 0 0 18px !important; }
+
+/* one header style: title on the left, the game name or an action button on the right */
+.card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; min-height: 52px; }
+h5.card-header, h4.card-header, h3.card-header,
+.card-header > h5, .card-header > h4, .card-header > .h5 { font-size: 15px; font-weight: 650; line-height: 1.3; margin: 0; }
+.card-header > h5 { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex: 1 1 auto; flex-wrap: wrap; }
+.card-header .float-right, .card-header .float-sm-right { float: none !important; margin-left: auto; }
+.card-header small, .card-header > h5 small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.card-header > .btn, .card-header > a.btn { flex: 0 0 auto; }
+/* a header that holds only tabs */
+.card-header:has(> .nav) { padding: 10px 14px; }
+.card-header > .nav { flex: 1 1 100%; margin: 0 !important; }
+
+/* section titles inside a card (e.g. "General", "Names") */
+.card-body > h6, .card-body > form > h6, .card-body > form > .col > h6 { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
+.card-body > form > h6:first-child, .card-body > h6:first-child { margin-top: 0; }
+
+/* label + field forms: same label column and a sensible line length on every page */
+.card-body .form-group.row { max-width: 920px; margin-left: 0; margin-right: 0; }
+.card-body .col.justify-center { padding-left: 0; padding-right: 0; }
+.card-body form::after { content: ""; display: block; clear: both; }
+
+/* tabs inside a card header: same pills on every tabbed card */
+.card-header .nav-pills { gap: 4px; }
+.card-header .nav-pills .nav-item { flex: 0 0 auto; }
+.card-header .nav-pills .nav-link { padding: 7px 14px; }
+.card-header .nav-pills .nav-link h6 { font-size: 13.5px; font-weight: 600; margin: 0; color: inherit; }
+.card-header .nav-pills .nav-link:not(.active):hover { background: var(--surface-2); color: var(--text); }
+
+/* small game switcher on Game Settings */
+.game-picker { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; }
+
+/* list footers ("Showing 1 to 10 ...") sit under the card, left-aligned with it */
+.content .ech-page + p, .content .ech-page ~ .pagination { margin-left: 0; }
+/* client details: both docked cards keep their tabs on one row where there is room */
+.cd-dock .card-header .nav-pills .nav-link { padding: 7px 11px; }
+.cd-dock .card-body > .tab-content > .tab-pane > table, .cd-dock .card-body .table-responsive { margin: 0; }
+/* a line of explanation under a card title (e.g. the search summary on Clients) */
+.card-header .card-sub { flex: 1 1 100%; color: var(--muted); font-size: 12.5px; font-weight: 400; margin-top: -4px; }
+.card-header .card-sub:empty { display: none; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); }

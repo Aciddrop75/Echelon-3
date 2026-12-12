@@ -9,7 +9,7 @@ require 'inc.php';
 require 'inc/header.php';
 ?>
 
-<div class="container my-2">
+<div class="container ech-page">
 
     <form action="actions/edit-me.php" method="post" id="edit-me">
     <input type="hidden" name="csrf" value="<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES); ?>">
@@ -59,9 +59,9 @@ require 'inc/header.php';
         </div>
     </div>
 
-    <div class="card card-signin my-2">
+    <div class="card my-2">
+        <div class="card-header"><h5 class="my-auto">Verify Identity</h5></div>
         <div class="card-body">
-            <h5 class="card-title">Verify Identity</h5>
             <div class="col justify-center">			
                 <div class="form-group row">
                     <label for="password" class="col-sm-4 col-form-label">Current Password</label>
