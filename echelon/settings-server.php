@@ -86,7 +86,7 @@ if($num_games < 1) : ?>
 <?php 
 elseif($page_type == 'add') : ?>
 
-    <div class="container my-2">
+    <div class="container ech-page">
     <div class="card my-2">
     <h5 class="card-header">Add Server</h5>
     <div class="card-body">
@@ -189,7 +189,7 @@ elseif($page_type == 'srv') : /* if edit server page */ ?>
     <a href="settings-server.php?t=add" title="Add a server" class="float-right">Add Server &raquo;</a>
     <br />
 
-    <div class="container my-2">
+    <div class="container ech-page">
     <div class="card my-2">
     <h5 class="card-header">Manage <?php echo $server['name']; ?></h5>
     <div class="card-body">
@@ -279,10 +279,12 @@ elseif($page_type == 'srv') : /* if edit server page */ ?>
 	
 <?php else : /* if normal list page type */ ?>
 
-    <a href="settings-server.php?t=add" title="Add a server" class="float-right">Add Server &raquo;</a>
-    <div class="col-lg-11 mx-auto my-2">
+    <div class="container ech-page">
     <div class="card my-2">
-    <h5 class="card-header">B3 Servers</h5>
+    <div class="card-header">
+        <h5 class="my-auto">B3 Servers</h5>
+        <a href="settings-server.php?t=add" title="Add a server" class="btn btn-sm btn-primary"><i class="fas fa-plus mr-1"></i> Add Server</a>
+    </div>
     <div class="card-body table table-hover table-sm table-responsive">
 
         <table width="100%">

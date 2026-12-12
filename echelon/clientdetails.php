@@ -53,7 +53,7 @@ require 'inc/header.php';
 ?>
 
 
-<div class="container">
+<div class="container ech-page">
 <div class="card my-2">
 <div class="card-header">
 <h5 class="my-auto">Client Information</h5></div>
@@ -160,14 +160,14 @@ require 'inc/header.php';
 </div></div></div>
 
 <!-- Actions (Ban etc.) and Information Tables (Penalties etc.) sit side by side on wide screens -->
-<div class="container">
+<div class="container ech-page">
 <div class="row cd-dock">
 
 <!-- Start Echelon Actions Panel -->
-<div class="col-xl-6 cd-dock-col">
+<div class="col-12 cd-dock-col cd-dock-actions">
 <div class="card">
 <div class="card-header">
-<ul class="nav nav-pills nav-fill mx-2" role="tablist">
+<ul class="nav nav-pills nav-fill" role="tablist">
     <?php if($mem->reqLevel('ban')) { ?><li class="nav-item"><a class="nav-link active" id="bansection-tab"" data-toggle="pill" href="#bansection" role="tab" aria-controls="bansection" aria-selected="true"><h6 class="my-auto">Ban</h6></a></li><?php } ?>
     <?php if($mem->reqLevel('edit_client_level')) { ?><li class="nav-item"><a class="nav-link" id="setlevel-tab" data-toggle="pill" href="#setlevel" role="tab" aria-controls="setlevel" aria-selected="false"><h6 class="my-auto">Set Level</h6></a></li><?php } ?>
     <?php if($mem->reqLevel('edit_mask')) { ?><li class="nav-item"><a class="nav-link" id="cd-act-mask-tab" data-toggle="pill" href="#cd-act-mask" role="tab" aria-controls="cd-act-mask" aria-selected="false"><h6 class="my-auto">Mask Level</h6></a></li><?php } ?>
@@ -403,7 +403,7 @@ require 'inc/header.php';
 </div><!-- end actions column -->
 
 <!-- Start Information Tables Panel -->
-<div class="col-xl-6 cd-dock-col">
+<div class="col-12 cd-dock-col cd-dock-tables">
 <div class="card">
 <div class="card-header">
     <ul class="nav nav-pills nav-fill" role="tablist">

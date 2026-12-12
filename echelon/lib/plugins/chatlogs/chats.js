@@ -17,7 +17,7 @@ break;attr="backgroundColor";}while(elem=elem.parentNode);return getRGB(color);}
 var autorefreshtimerId;
 $(document).ready(function() {
 
-	$('span#refreshcommand').append('<label for="autorefresh-button" class="chat-fh">Refresh?</label>Auto load in new chats:<input type="checkbox" id="autorefresh-button" name="autorefresh" />');
+	$('span#refreshcommand').append('<label for="autorefresh-button" class="chat-fh mr-1">Refresh?</label> Auto load in new chats: <input type="checkbox" id="autorefresh-button" name="autorefresh" />');
 
 	// if autorefresh box is checked, stats updating right away
 	if ($('#autorefresh-button').get(0).checked) {

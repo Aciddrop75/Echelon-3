@@ -23,7 +23,7 @@ require 'inc/header.php';
 
 ?>
 
-<div class="container my-2" style="max-width:95%">
+<div class="container ech-page">
 <div class="card">
 <div class="card-header">
     <h5 class="my-auto">Server Actions
@@ -40,13 +40,13 @@ require 'inc/header.php';
 	<tbody>
             <tr>
                 <td>
-                    <button id="restartB3" type="button" onclick="doRestartB3()">Restart B3</button>
+                    <button id="restartB3" class="btn btn-secondary btn-sm" type="button" onclick="doRestartB3()">Restart B3</button>
                 </td>
                 <td>
-                    <button id="restartUrT" type="button" onclick="doRestartUrT()">Restart UrT</button>
+                    <button id="restartUrT" class="btn btn-secondary btn-sm" type="button" onclick="doRestartUrT()">Restart UrT</button>
                 </td>
                 <td>
-                    <button id="restartTS3" type="button" onclick="doRestartTS3()">Restart TS3</button>
+                    <button id="restartTS3" class="btn btn-secondary btn-sm" type="button" onclick="doRestartTS3()">Restart TS3</button>
                 </td>
                 <td>&nbsp;</td>
             </tr>
@@ -60,7 +60,7 @@ require 'inc/header.php';
                     <input id="map" name="map" type="text" value="<?php echo echClean($map); ?>" maxlength="50" placeholder="ut4_mapname.pk3" />
                 </td>
                 <td>
-                    <button id="remove" type="button" onclick="doRemoveMap()">Remove Map</button>
+                    <button id="remove" class="btn btn-outline-danger btn-sm" type="button" onclick="doRemoveMap()">Remove Map</button>
                 </td>
             </tr>
         </tbody>

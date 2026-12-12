@@ -141,8 +141,8 @@ if($is_edit_user) :
 
     #echo echUserLink($uid, $u_display, null, '&laquo; Go Back');
 ?>
-<div class="container my-2">
-<div class="card card-signin my-2">
+<div class="container ech-page">
+<div class="card my-2">
 <h5 class="card-header">Edit <?php echo $u_display; ?></h5>
     <div class="card-body">
 
@@ -189,7 +189,7 @@ if($is_edit_user) :
         <br /><br />
         <hr style="width: 85%" />
 
-        <div class="card card-signin my-2">
+        <div class="card my-2">
             <div class="card-body">
                 <h5 class="card-title">Verify Identity</h5>
                 <div class="col justify-center">			
@@ -212,7 +212,7 @@ if($is_edit_user) :
 <?php elseif($is_view_user) : ?>
 	
 
-<div class="col-lg-11 mx-auto my-2">
+<div class="container ech-page">
 <div class="card my-2">
 <h5 class="card-header">Echelon User Details for  <?php echo $display; ?>
 <span class="float-right"><span class="float-right"><?php echo delUserLink($id, $token_del)?></span><?php echo editUserLink($id, $username); ?></span></h5>
@@ -275,11 +275,12 @@ if($is_edit_user) :
 </div></div></div>    
 <?php elseif($is_permissions) : ?>
 	
-<div class="col-lg-11 mx-auto my-2">
+<div class="container ech-page">
 <div class="card my-2">
-<h5 class="card-header">Echelon Groups
-    <small><a href="sa.php?t=perms-add" title="Add a new Echelon group" class="my-auto float-sm-right">Add Group &raquo;</a></small>
-</h5>
+<div class="card-header">
+    <h5 class="my-auto">Echelon Groups</h5>
+    <a href="sa.php?t=perms-add" title="Add a new Echelon group" class="btn btn-sm btn-primary"><i class="fas fa-plus mr-1"></i> Add Group</a>
+</div>
 <div class="card-body table table-hover table-sm table-responsive">
 
     <table width="100%">
@@ -339,7 +340,7 @@ EOD;
 <?php elseif($is_perms_group) : ?>
 
 <a href="sa.php?t=perms" title="Go back to permissions management homepage" class="float-left">&laquo; Permissions</a><br />
-<div class="col-lg-11 mx-auto my-2">
+<div class="container ech-page">
 <div class="card my-2">
 <h5 class="card-header">Permissions for the <?php echo $group_name; ?> Group</h5>
 <div class="card-body">	
@@ -415,7 +416,7 @@ EOD;
 	
 <?php elseif($is_perms_group_add) : ?>
 	
-<div class="col-lg-11 mx-auto my-2">
+<div class="container ech-page">
 <div class="card my-2">
 <h5 class="card-header">Add Echelon Group</h5>
 <div class="card-body">	
@@ -489,7 +490,7 @@ EOD;
 </div></div></div>	
 	
 <?php else : ?>
-<div class="container">
+<div class="container ech-page">
 <div class="card my-2">
 <div class="card-header">
     <h5 class="my-auto">Echelon Users</h5></div>
@@ -686,7 +687,7 @@ EOD;
 </div></div>
 
 <div class="card my-2">
-<h5 class="card-header" title="A list of people banned from accessing this website.">Echelon Blacklist</h5>            
+<div class="card-header" title="A list of people banned from accessing this website."><h5 class="my-auto">Echelon Blacklist</h5></div>            
 <div class="card-body table table-hover table-sm table-responsive">
 <table width="100%">
     <thead>
@@ -782,10 +783,12 @@ EOD;
 	?>
 	</tbody>
     </table>
-    <hr>
+</div></div>
 
+<div class="card my-2">
+<div class="card-header"><h5 class="my-auto">Add IP to Blacklist</h5></div>
+<div class="card-body">
     <form action="actions/blacklist.php" method="post" id="add-bl-form">
-        <h5 class="my-4">Add IP to Blacklist</h5>
         <div class="col justify-center">
         <div class="form-group row">
             <label class="col-sm-4 col-form-label" for="bl-ip">IP Address</label>

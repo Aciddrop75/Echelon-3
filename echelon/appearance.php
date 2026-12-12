@@ -51,7 +51,7 @@ require 'inc/header.php';
 $csrf = htmlspecialchars(csrfToken(), ENT_QUOTES);
 ?>
 
-<div class="container my-2" style="max-width:1100px">
+<div class="container ech-page">
 
     <div class="card ap-card-box">
         <h5 class="card-header">Light or dark</h5>

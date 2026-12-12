@@ -51,7 +51,7 @@ $games_list = ($logged_in && empty($no_games)) ? $dbl->getGamesList() : array();
 $display_name = '';
 if ($logged_in) { $display_name = trim(html_entity_decode((string) $mem->name, ENT_QUOTES | ENT_HTML5, 'UTF-8')); if ($display_name === '') { $display_name = 'Guest'; } } // echClean() below escapes it once
 $page_title_h = htmlspecialchars((string) ($page_title ?? ''), ENT_QUOTES);
-$asset_v = rawurlencode(ECH_VERSION);
+$asset_v = rawurlencode(ECH_VERSION . '-' . (int) @filemtime(__DIR__ . '/../css/echelon.css')); // a changed stylesheet is fetched again even without a version bump
 $skin = echThemeActive(); // the theme this visitor sees (their own pick, else the site default)
 $brand = echBrand();
 $brand_logo = $brand['url'];

@@ -55,7 +55,7 @@ function goBack() {
 
 </script>
 
-<div class="container">
+<div class="container ech-page">
 <div class="card my-2">
     
     <form action="actions/b3/edit-ban.php" method="post" id="editban">
