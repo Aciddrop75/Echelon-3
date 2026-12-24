@@ -32,6 +32,8 @@ Usage: sudo ./install.sh [options]
   --backup-dir DIR    Where backups are kept (default: /var/backups/echelon, or ~/echelon-backups when not root)
   --web-group GROUP   Group of the web server user (default: taken from the old install, else detected)
   --url URL           Public address of Echelon, e.g. http://localhost/echelon/  (adds a web check at the end)
+  --web-updates yes|no  May the website update itself (Settings > Updates)? yes = the web server can replace
+                      Echelon's program files; no = they are read-only and you update with this script (default: yes)
   --keep-old          Keep an extracted copy of the old site in the backup folder (the .tar.gz is always kept)
   --check             Only look and report (nothing is changed)
   -y, --yes           Do not ask questions, accept the defaults
@@ -41,13 +43,15 @@ To go back to the old version later:  sudo <backup folder>/revert.sh
 EOF
 }
 
-TARGET=""; BACKUP_ROOT=""; WEB_GROUP=""; URL=""; KEEP_OLD=0; CHECK_ONLY=0
+TARGET=""; BACKUP_ROOT=""; WEB_GROUP=""; URL=""; WEB_UPDATES=""; KEEP_OLD=0; CHECK_ONLY=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --target)     TARGET="${2:?--target needs a folder}"; shift 2 ;;
         --backup-dir) BACKUP_ROOT="${2:?--backup-dir needs a folder}"; shift 2 ;;
         --web-group)  WEB_GROUP="${2:?--web-group needs a name}"; shift 2 ;;
         --url)        URL="${2:?--url needs an address}"; shift 2 ;;
+        --web-updates) WEB_UPDATES="${2:?--web-updates needs yes or no}"; shift 2
+                      case "$WEB_UPDATES" in yes|no) ;; *) die "--web-updates needs yes or no." ;; esac ;;
         --keep-old)   KEEP_OLD=1; shift ;;
         --check)      CHECK_ONLY=1; shift ;;
         -y|--yes)     ASSUME_YES=1; shift ;;
@@ -203,6 +207,15 @@ if [ "$MODE" = upgrade ]; then
     say "  Kept as they are: inc/config.php, images/maps/*, images/custom/* (your uploaded logo), mapcycle/* (your mapcycle links), lib/*.mmdb, lib/GeoIP.dat, lib/log.txt, extra lib/plugins folders, theme folders you added under themes/ (and your Appearance settings, which live in the database)"
     say "  Replaced:        every other program file; the old web installer folder is not installed"
 fi
+if [ -z "$WEB_UPDATES" ]; then
+    WEB_UPDATES=yes
+    if [ "$CHECK_ONLY" != 1 ]; then
+        say "  Echelon can update itself from the website (Settings > Updates). For that the web server must be allowed"
+        say "  to replace Echelon's program files. Without it they are read-only for the website, which is stricter."
+        confirm "Allow updates from the website?" y || WEB_UPDATES=no
+    fi
+fi
+say "  Web updates:     $([ "$WEB_UPDATES" = yes ] && echo "allowed (Settings > Updates can install new versions)" || echo "off (program files are read-only for the website)")"
 if [ "$CHECK_ONLY" = 1 ]; then
     ok "Check finished - nothing was changed."
     exit 0
@@ -263,6 +276,9 @@ step "Preparing Echelon $NEW_VER"
 STAGE="$(mktemp -d "$PARENT/.echelon-stage.XXXXXX")"   # mode 700: the web server cannot see it yet
 cp -a "$APP_SRC/." "$STAGE/"
 find "$STAGE" -name 'version-check.txt' -delete 2>/dev/null || true
+# checksums of the files this version ships: Settings > Updates checks them and knows what a later version dropped
+rm -rf -- "$STAGE/inc/update"; mkdir -p "$STAGE/inc/update"
+(cd "$STAGE" && find . -type f ! -path './install/*' ! -path './inc/update/*' ! -path './inc/config.php' -exec sha256sum {} +) > "$STAGE/inc/update/installed.txt"
 
 if [ "$MODE" = upgrade ]; then
     cp -p "$TARGET/inc/config.php" "$STAGE/inc/config.php"
@@ -303,7 +319,7 @@ if [ "$MODE" = upgrade ]; then
     fi
     rm -rf -- "$STAGE/install"   # the web installer must not stay on a working site
     # what the old tree had that the new one does not (stays in the backup)
-    comm -23 <(cd "$TARGET" && find . -type f ! -path './images/maps/*' ! -name 'version-check.txt' ! -name 'worldmap-cache.json' | sort) \
+    comm -23 <(cd "$TARGET" && find . -type f ! -path './images/maps/*' ! -path './inc/update/*' ! -name 'version-check.txt' ! -name 'update-check.json' ! -name 'worldmap-cache.json' | sort) \
              <(cd "$STAGE"  && find . -type f | sort) > "$BK/files-not-carried-over.txt" || true
     cnt="$(wc -l < "$BK/files-not-carried-over.txt")"
     if [ "$cnt" -gt 0 ]; then warn "$cnt file(s) of the old site are not part of Echelon $NEW_VER and were left behind (listed in $BK/files-not-carried-over.txt; they are still inside files.tar.gz)."; else ok "No stray files in the old site"; fi
@@ -334,6 +350,10 @@ find "$STAGE/images/maps" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'READM
 find "$STAGE/images/custom" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec chmod 664 {} +
 find "$STAGE/mapcycle" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec chmod 664 {} +
 [ -f "$STAGE/lib/log.txt" ] || { : > "$STAGE/lib/log.txt"; chmod 664 "$STAGE/lib/log.txt"; }
+if [ "$WEB_UPDATES" = yes ]; then
+    # replacing a file needs write access to its folder, not to the file
+    find "$STAGE" -type d -exec chmod 775 {} +
+fi
 if [ "$MODE" = fresh ]; then
     # the browser installer writes the config: it needs these
     chmod 775 "$STAGE/inc" "$STAGE/install"
@@ -344,19 +364,19 @@ if [ "$(id -u)" -eq 0 ]; then
 else
     chgrp -R "$GRP" "$STAGE" 2>/dev/null || warn "Could not change the group to '$GRP'; run with sudo if the website cannot read/write its files."
 fi
-ok "Permissions set (group '$GRP' can write lib/, images/maps/, images/custom/ and mapcycle/)"
+ok "Permissions set (group '$GRP' can write $([ "$WEB_UPDATES" = yes ] && echo "all of Echelon's folders" || echo "lib/, images/maps/, images/custom/ and mapcycle/"))"
 
 # ---- 7. Switch -------------------------------------------------------------------------------
 step "Installing"
 if [ "$MODE" = upgrade ]; then
     ASIDE="$BK/.previous-site"
-    chmod 755 "$STAGE"
+    chmod "$([ "$WEB_UPDATES" = yes ] && echo 775 || echo 755)" "$STAGE"
     swap_in "$STAGE" "$TARGET" "$ASIDE" || die "Could not switch the folders."
     SWAPPED=1; STAGE=""
     ok "Echelon $NEW_VER is now in $TARGET (the old files wait in the backup folder for the moment)"
 else
     if [ -d "$TARGET" ]; then rmdir "$TARGET" || die "$TARGET exists and is not empty."; fi
-    chmod 755 "$STAGE"
+    chmod "$([ "$WEB_UPDATES" = yes ] && echo 775 || echo 755)" "$STAGE"
     mv -- "$STAGE" "$TARGET"; STAGE=""
     ok "Files installed in $TARGET"
 fi

@@ -1053,6 +1053,7 @@ function echLog($type, $message, $code = NULL, $traces = NULL) {
         'mapconfig'    => 'MAPCONFIG',
         'email'        => 'EMAIL',
         'appearance'   => 'APPEARANCE',
+        'update'       => 'UPDATE',
         'error'        => 'ERROR',
     );
     $type_msg = $labels[$type] ?? 'ERROR';
@@ -1307,31 +1308,6 @@ function time_duration($seconds, $use = null, $zeros = false) {
     return $str;
 }
 
-
-/**
- * Read the latest Echelon version from ECH_UPDATE_URL (a plain text file holding e.g. "v3.1").
- * Returns false when no URL is configured or the page cannot be read.
- *
- * @return	string|false
- */
-function getEchVer(){
-    if (!defined('ECH_UPDATE_URL') || ECH_UPDATE_URL === '') {
-        return false;
-    }
-    // The remote check used to run on every home page view with PHP's default 60s timeout, so an
-    // unreachable GitHub meant a frozen home page. Cache the answer for 12h and cap the wait at 3s.
-    $cache = ECH_ROOT . 'lib/version-check.txt';
-    if (is_file($cache) && (time() - filemtime($cache)) < 43200) {
-        $c = trim((string) @file_get_contents($cache));
-        return $c === '' ? false : $c;
-    }
-
-    $ctx = stream_context_create(array('http' => array('timeout' => 3, 'ignore_errors' => true)));
-    $c = @file_get_contents(ECH_UPDATE_URL, false, $ctx);
-    $string = ($c === false) ? '' : cleanvar($c);
-    @file_put_contents($cache, $string); // cache failures too so we do not retry on every page
-    return $string === '' ? false : $string;
-}
 
 /**
  * One sidebar link. Active when the current script (and, if the link names one, its ?t= value) matches.

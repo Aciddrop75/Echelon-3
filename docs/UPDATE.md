@@ -14,12 +14,13 @@ This guide upgrades an **existing** Echelon (Echelon 2, 3.0, 3.1, 3.2, 3.2.1, 3.
 
 1. [What changes for you in 3.2](#what-changes-for-you-in-32)
 2. [Before you start](#before-you-start)
-3. [Part A: Linux](#part-a-linux)
-4. [Part B: Windows](#part-b-windows)
-5. [After the upgrade](#after-the-upgrade)
-6. [Going back](#going-back)
-7. [Troubleshooting](#troubleshooting)
-8. [Checklist](#checklist)
+3. [Updating from the website](#updating-from-the-website)
+4. [Part A: Linux](#part-a-linux)
+5. [Part B: Windows](#part-b-windows)
+6. [After the upgrade](#after-the-upgrade)
+7. [Going back](#going-back)
+8. [Troubleshooting](#troubleshooting)
+9. [Checklist](#checklist)
 
 ---
 
@@ -59,6 +60,26 @@ The full list is in [CHANGES.md](https://github.com/Aciddrop75/Echelon-3/blob/ma
 
 3. **Download Echelon 3.2** from the [latest release](https://github.com/Aciddrop75/Echelon-3/releases/latest) (`Echelon-3.2.4.zip`) and unpack it. You get a folder `Echelon-3` with `echelon/`, `installer/` and `docs/`. Or clone it: `git clone https://github.com/Aciddrop75/Echelon-3.git`.
 4. **Pick a quiet time.** Plan for 10 minutes on Linux and 20 to 30 minutes on Windows. The site is unavailable for a split second (Linux) or for as long as you copy files (Windows).
+
+---
+
+## Updating from the website
+
+Echelon versions **newer than 3.2.4** can update themselves. If yours is 3.2.4 or older it has no *Updates* page yet: follow Part A or Part B once, and use this page from then on.
+
+1. Sign in and open **Settings > Updates** (it needs the *manage_settings* permission). The dashboard also tells admins when there is a new version.
+2. Press **Check for updates**. Echelon asks GitHub for the latest release and shows what is new in it.
+3. Press **Update to vX.Y.Z** and keep the page open. It downloads the release, checks it, runs the database script, replaces the program files and reloads.
+
+**If the page says *One step first*,** the web server may not replace Echelon's files yet. The page shows one command for your server; run it once and reload. On Linux, `install.sh` does this for you unless you answer *no* to *Allow updates from the website?* (or use `--web-updates no`). The price is that the website can then write to its own program folders. If you prefer them read-only, keep updating with Part A.
+
+**What is kept:** `inc/config.php`, your users and settings, map pictures, logo, mapcycle links, GeoIP files, and your own themes and plugins. If you changed one of Echelon's own files, the new version replaces it.
+
+**Backups:** the replaced files are kept in `inc/update/backup-<date>-from-<version>/` for the last three updates. To undo an update, copy them back over the Echelon folder. The database is **not** backed up by this page; the script only adds things and deletes nothing. Make your own database backup first if you want one, or use Part A, which makes one.
+
+**If something fails** nothing is left half done: the download is checked before anything is touched, and if a file cannot be replaced the old ones are put back. The page says what went wrong.
+
+The server must be able to connect to `api.github.com`, `github.com` and `release-assets.githubusercontent.com`, and PHP needs the `zip` extension and `curl` (or `allow_url_fopen`).
 
 ---
 

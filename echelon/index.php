@@ -8,13 +8,12 @@ $pagination = false;
 $query_normal = false;
 require 'inc.php';
 
-## Site admins are told when a newer Echelon exists (the check is cached and times out quickly) ##
-## (only when ECH_UPDATE_URL is set in inc/config.php - see config_sample.php)
-if ($mem->reqLevel('see_update_msg') && defined('ECH_UPDATE_URL') && ECH_UPDATE_URL !== '') {
-    $latest = getEchVer();
-    if ($latest !== false && version_compare(ltrim($latest, 'vV'), ltrim(ECH_VERSION, 'vV'), '>')) {
-        set_warning('A newer version of Echelon is available (' . htmlspecialchars($latest, ENT_QUOTES) . '). You are running ' . htmlspecialchars(ECH_VERSION, ENT_QUOTES) . '.');
-    }
+## Admins are told when a newer Echelon exists (GitHub is asked at most twice a day, for 3 seconds; switch: Settings > Updates) ##
+$new_version = '';
+if ($mem->reqLevel('see_update_msg') && ($config['cosmos']['update_notice'] ?? '1') !== '0') {
+    require_once 'inc/updater.php';
+    $latest = updLatest();
+    if ($latest && updIsNewer($latest['version'], ECH_VERSION)) { $new_version = $latest['version']; }
 }
 
 ## A handful of cheap numbers (each is an index/primary-key friendly COUNT) ##
@@ -63,6 +62,10 @@ $first_visit = (($_SESSION['last_seen'] ?? 1) == 0 && ($_SESSION['username'] ?? 
     <div class="actions"><a class="btn btn-primary" href="clients.php?ob=time_edit&amp;o=DESC"><i class="fas fa-users mr-1"></i> Browse clients</a></div>
     <?php endif; ?>
 </div>
+
+<?php if ($new_version !== '') : ?>
+    <div class="alert alert-info">Echelon <?php echo $h($new_version); ?> is available. You are running <?php echo $h(ECH_VERSION); ?>.<?php if ($mem->reqLevel('manage_settings')) : ?> <a href="updates.php">See what is new and update</a><?php endif; ?></div>
+<?php endif; ?>
 
 <?php if ($first_visit) : ?>
     <div class="alert alert-success">Welcome to Echelon for the first time. Open <a href="sa.php">Site Admin</a> and the Settings pages to set up your game and server information.</div>

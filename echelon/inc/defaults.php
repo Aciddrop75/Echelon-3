@@ -43,6 +43,11 @@ if (!defined('ECH_VERSION')) {
     define('ECH_VERSION', 'v3.2.4');
 }
 
+## GitHub repository whose releases Settings > Updates installs (a fork can point this at itself in inc/config.php)
+if (!defined('ECH_UPDATE_REPO')) {
+    define('ECH_UPDATE_REPO', 'Aciddrop75/Echelon-3');
+}
+
 ## Directory where uploaded map thumbnails live (web path is PATH . 'images/maps/')
 if (!defined('MAP_IMG_DIR')) {
     define('MAP_IMG_DIR', ECH_ROOT . 'images/maps/');

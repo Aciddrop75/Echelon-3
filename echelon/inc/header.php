@@ -178,6 +178,7 @@ $brand_cls = $brand['custom'] ? ' brand-custom' . ($brand['only'] ? ' logo-only'
                 navLink('settings-games.php', 'Game Settings', 'gamepad');
                 navLink('settings-server.php', 'Server Settings', 'server');
                 navLink('settings-maps.php', 'Maps & World Map', 'globe-americas', array(), 'Game files folder and player location data');
+                navLink('updates.php', 'Updates', 'sync', array(), 'Check for a new version of Echelon and install it');
             }
             navLink('me.php', 'My Account', 'user-circle', array(), 'Edit your account');
             navLink('appearance.php', 'Appearance', 'palette', array(), 'Theme, colours and light / dark mode');

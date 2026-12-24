@@ -90,10 +90,11 @@ Useful options (`./install.sh --help` lists them all):
 |---|---|
 | `--target DIR` | Folder for Echelon, for example `/var/www/html/echelon`. |
 | `--web-group GROUP` | Group of the web server (`www-data` on Debian and Ubuntu, `apache` on RHEL). Detected if you leave it out. |
+| `--web-updates yes\|no` | May the website update itself from **Settings > Updates**? `yes` (the default) lets the web group write to Echelon's program folders; `no` keeps them read-only. |
 | `--url http://yourhost/echelon/` | Adds a check of the web address at the end. |
 | `-y` | No questions: take the defaults. Put the database password in `ECHELON_DB_PASSWORD`. |
 
-The installer sets the file permissions for you: program files are read-only for the web server, `inc/config.php` is `640`, and the web group may write to `lib/`, `images/maps/`, `images/custom/` and `mapcycle/` (logs, the GeoLite2 download, map pictures, your logo and mapcycle links).
+The installer sets the file permissions for you: `inc/config.php` is `640`, and the web group may write to `lib/`, `images/maps/`, `images/custom/` and `mapcycle/` (logs, the GeoLite2 download, map pictures, your logo and mapcycle links). It also asks *Allow updates from the website?*: with *yes* the web group may write to all of Echelon's folders, so **Settings > Updates** can install new versions; with *no* the program files are read-only for the web server.
 
 ### A2. Finish in the browser
 
@@ -277,7 +278,7 @@ add_header Referrer-Policy "same-origin" always;
 | `ECH_BASE_URL` | Fixed public address, for example `"https://echelon.example.com/echelon/"`, used in e-mailed links instead of the address the visitor typed. |
 | `ECH_DEBUG` | `true` shows PHP warnings on screen while you troubleshoot. Never leave it on for a live site. |
 | `ECH_LOG` | Path of the log file (default `lib/log.txt`, rotated at 1 MB). |
-| `ECH_UPDATE_URL` | Address of a text file holding the newest version number. Leave it out to switch the "newer version available" notice off. |
+| `ECH_UPDATE_REPO` | The GitHub repository whose releases **Settings > Updates** installs. Only change it if you run your own fork. |
 | `B3_DB_CHARSET` | Character set of your B3 database when it is not latin1 or utf8, for example `"utf8mb4"`. |
 | `MAP_PK3_DIR` | Fallback folder with your map `.pk3` files. The normal way is **Maps & World Map**, section *Game folders*. |
 
