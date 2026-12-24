@@ -8,6 +8,8 @@ echelon/lib/log.txt.*
 echelon/lib/*.mmdb
 echelon/lib/GeoLite2*
 echelon/lib/map-index.json
+echelon/lib/update-check.json
+echelon/inc/update/
 
 # Map pictures and mapcycle links that belong to one installation
 echelon/images/maps/*
