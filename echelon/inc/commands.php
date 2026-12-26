@@ -392,7 +392,8 @@ function cmdFolderPath($dir) {
     $dir = trim((string) $dir);
     if (preg_match('/[\x00-\x1f\x7f]/', $dir)) { throw new CommandsError('The folder has a character that cannot be used.'); }
     if (in_array('..', preg_split('#[/\\\\]#', $dir), true)) { throw new CommandsError('The folder may not contain "..".'); }
-    if (!preg_match('#^(/|[A-Za-z]:[/\\\\])#', $dir)) { throw new CommandsError('Enter the full path of the website\'s folder, for example /var/www/html.'); }
+    // a path of the other system would be taken as a name inside Echelon's own folder
+    if (!preg_match(DIRECTORY_SEPARATOR === '/' ? '#^/#' : '#^(/|[A-Za-z]:[/\\\\])#', $dir)) { throw new CommandsError('Enter the full path of the website\'s folder, for example /var/www/html.'); }
     $cut = rtrim($dir, '/\\');
     return $cut === '' ? '/' : (preg_match('/^[A-Za-z]:$/', $cut) ? $cut . '\\' : $cut); // "/" and "C:\" keep theirs
 }
@@ -426,6 +427,7 @@ function cmdFolderCheck($dir, $create = false) {
     if (!@is_dir($up) || ($unix && !@is_executable($up))) { throw new CommandsError('The web server (' . $user . ') may not look in ' . $up . ', so Echelon cannot tell whether ' . $dir . ' is there.'); }
     $todo = array();
     for ($d = $dir; $d !== $up; $d = dirname($d)) { array_unshift($todo, $d); }
+    if (@file_exists($todo[0])) { throw new CommandsError($todo[0] . ' is a file, not a folder.'); }
     $text = 'The folder ' . $dir . ' does not exist' . (count($todo) > 1 ? ' (there is no ' . $todo[0] . ', so check the spelling)' : '') . '.';
     if (!@is_writable($up)) {
         throw new CommandsFolder($text . ' The web server (' . $user . ') may not create it in ' . $up . '.' . ($unix ? ' Run this on the server once, then test again:' : $windows),

@@ -29,12 +29,13 @@
         el.append(c);
         var b = addButton(el, 'Copy', function () {
             window.getSelection().selectAllChildren(c);
-            if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { b.textContent = 'Copied'; }, function () {}); }
+            if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Selected: press Ctrl+C'; }); }
             else if (document.execCommand('copy')) { b.textContent = 'Copied'; }
+            else { b.textContent = 'Selected: press Ctrl+C'; }
         });
     }
-    /* Sends one request; the button is off and says so until the answer is there */
-    function send(button, msg, wait, fields) {
+    /* Sends one request; the button is off and says so until the answer is there. outdated(): nobody waits for this answer any more */
+    function send(button, msg, wait, fields, outdated) {
         button.disabled = true;
         show(msg, 'info', wait);
         return fetch(window.ECH.path + 'actions/commands.php?game=' + game, {
@@ -44,6 +45,7 @@
         }).then(function (r) { return r.json(); }).catch(function () {
             return { ok: false, error: 'The server did not answer. Try again.' };
         }).then(function (d) {
+            if (outdated && outdated()) { return d; }
             button.disabled = false;
             if (!d.ok) { show(msg, 'danger', d.error); if (d.cmd) { command(msg, d.cmd); } }
             return d;
@@ -160,7 +162,7 @@
     function browse(path) {
         var mine = ++busy, list = $('csf-list');
         at = null; $('csf-use').disabled = $('csf-new').disabled = true; $('csf-state').textContent = '';
-        send($('csf-go'), fmsg, 'Loading ...', { t: 'browse', path: path }).then(function (r) {
+        send($('csf-go'), fmsg, 'Loading ...', { t: 'browse', path: path }, function () { return mine !== busy; }).then(function (r) {
             if (mine !== busy) { return; } // another folder was opened meanwhile
             if (r.path) { $('csf-path').value = r.path; $('csf-up').disabled = !r.parent; $('csf-up').dataset.path = r.parent || ''; }
             list.textContent = '';
@@ -177,7 +179,7 @@
     function makeFolder() {
         var name = $('csf-name').value.trim();
         if (!at || $('csf-new').disabled) { return; }
-        if (!name || name === '.' || /[\/\\]|\.\./.test(name)) { show(fmsg, 'danger', 'Enter a name for the new folder, without slashes.'); return; }
+        if (!name || name === '.' || name === '..' || /[\/\\]/.test(name)) { show(fmsg, 'danger', 'Enter a name for the new folder, without slashes.'); return; }
         send($('csf-new'), fmsg, 'Creating the folder ...', { t: 'mkdir', path: at.path.replace(/[\/\\]$/, '') + at.sep + name }).then(function (r) {
             if (r.ok) { $('csf-name').value = ''; browse(r.path); }
         });
