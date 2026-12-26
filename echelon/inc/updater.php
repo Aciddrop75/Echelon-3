@@ -33,6 +33,7 @@ function updIsYours($rel) {
     if (preg_match('#^(images/maps|images/custom|mapcycle)/(.+)$#', $rel, $m)) { return !in_array($m[2], array('README.txt', '.htaccess'), true); }
     // logs, caches and location databases; the code in lib/ sits in folders of its own
     return (bool) preg_match('#^lib/[^/]+\.(txt|log|dat|mmdb|part|lock|1)$#', $rel)
+        || preg_match('#^lib/commands-\d+\.json$#', $rel)
         || in_array($rel, array('lib/map-index.json', 'lib/worldmap-cache.json', 'lib/update-check.json'), true);
 }
 

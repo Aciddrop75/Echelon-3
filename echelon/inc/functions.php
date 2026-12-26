@@ -1054,6 +1054,7 @@ function echLog($type, $message, $code = NULL, $traces = NULL) {
         'email'        => 'EMAIL',
         'appearance'   => 'APPEARANCE',
         'update'       => 'UPDATE',
+        'commands'     => 'COMMANDS',
         'error'        => 'ERROR',
     );
     $type_msg = $labels[$type] ?? 'ERROR';

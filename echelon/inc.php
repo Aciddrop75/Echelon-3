@@ -15,6 +15,7 @@ require_once __DIR__ . '/inc/mail.php'; // e-mail sending (SMTP or PHP mail())
 require_once __DIR__ . '/inc/themes.php'; // themes (colours, fonts) - see themes/README.md
 require_once __DIR__ . '/inc/maps.php'; // map config helpers (thumbnails, game types, validation)
 require_once __DIR__ . '/inc/geo.php'; // IP geolocation for the world map
+require_once __DIR__ . '/inc/commands.php'; // the bot's command list
 // the SMTP code (inc/functions_messenger.php) is loaded on demand by echSendMail() in inc/mail.php
 require_once __DIR__ . '/classes/dbl-class.php'; // class to preform all DB related actions
 $dbl = DBL::getInstance(); // start connection to the local Echelon DB
