@@ -15,6 +15,24 @@
         }
         el.hidden = false;
     }
+    function addButton(el, text, click) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-outline-secondary btn-sm d-block mt-2'; b.textContent = text;
+        b.addEventListener('click', click);
+        el.append(b);
+        return b;
+    }
+    /* A command for the server's owner, with a copy button (the clipboard is only there on https; else it gets selected) */
+    function command(el, text) {
+        var c = document.createElement('code');
+        c.className = 'd-block mt-2'; c.style.wordBreak = 'break-all'; c.textContent = text;
+        el.append(c);
+        var b = addButton(el, 'Copy', function () {
+            window.getSelection().selectAllChildren(c);
+            if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { b.textContent = 'Copied'; }, function () {}); }
+            else if (document.execCommand('copy')) { b.textContent = 'Copied'; }
+        });
+    }
     /* Sends one request; the button is off and says so until the answer is there */
     function send(button, msg, wait, fields) {
         button.disabled = true;
@@ -27,7 +45,7 @@
             return { ok: false, error: 'The server did not answer. Try again.' };
         }).then(function (d) {
             button.disabled = false;
-            if (!d.ok) { show(msg, 'danger', d.error); }
+            if (!d.ok) { show(msg, 'danger', d.error); if (d.cmd) { command(msg, d.cmd); } }
             return d;
         });
     }
@@ -97,15 +115,23 @@
             forget_key: !!($('cs-forget') && $('cs-forget').checked)
         };
     }
-    $('cs-check').addEventListener('click', function () {
-        send(this, dmsg, 'Connecting ...', site('check')).then(function (d) {
-            if (!d.ok) { return; }
+    /* The folder is missing and Echelon may create it: one button does that and then goes on with what was asked */
+    function offerFolder(d, then) {
+        if (!d.mkdir) { return; }
+        addButton(dmsg, 'Create this folder', function () {
+            send(this, dmsg, 'Creating the folder ...', { t: 'mkdir', path: d.mkdir }).then(function (r) { if (r.ok) { then(); } });
+        });
+    }
+    function check() {
+        send($('cs-check'), dmsg, 'Connecting ...', site('check')).then(function (d) {
+            if (!d.ok) { offerFolder(d, check); return; }
             var name = $('cs-file').value;
             show(dmsg, 'success', 'It works, and the settings are saved. ' + (!d.exists ? name + ' is not there yet; Publish now creates it.'
                 : d.ours ? 'Publish now replaces the ' + name + ' that Echelon made before.'
                     : 'There is already a file named ' + name + ' that Echelon did not make. Choose another name unless you want to replace it.'));
         });
-    });
+    }
+    $('cs-check').addEventListener('click', check);
     function publish(replace) {
         var f = site('publish');
         f.replace = replace;
@@ -114,11 +140,61 @@
                 if (window.confirm(d.error)) { publish(true); } else { show(dmsg, 'info', 'Nothing was changed on your website. Choose another name for the page, or publish again to replace the file.'); }
                 return;
             }
-            if (!d.ok) { return; }
+            if (!d.ok) { offerFolder(d, function () { publish(replace); }); return; }
             if ($('cs-forget')) { $('cs-forget').checked = false; }
             if (d.warning) { show(dmsg, 'warning', 'The page was uploaded. ' + d.warning, d.url); return; }
             show(dmsg, 'success', d.url ? 'Published. Players can open it at' : 'Published.', d.url);
         });
     }
     $('cs-publish').addEventListener('click', function () { publish(false); });
+
+    /* the folder browser */
+    var at = null, fmsg = $('csf-msg'), busy = 0;
+    function row(icon, name, path) {
+        var b = document.createElement('button'), i = document.createElement('i'), s = document.createElement('span');
+        b.type = 'button'; b.className = 'mcf-item'; i.className = 'fas ' + icon; s.textContent = name;
+        b.append(i, s);
+        b.addEventListener('click', function () { browse(path); });
+        return b;
+    }
+    function browse(path) {
+        var mine = ++busy, list = $('csf-list');
+        at = null; $('csf-use').disabled = $('csf-new').disabled = true; $('csf-state').textContent = '';
+        send($('csf-go'), fmsg, 'Loading ...', { t: 'browse', path: path }).then(function (r) {
+            if (mine !== busy) { return; } // another folder was opened meanwhile
+            if (r.path) { $('csf-path').value = r.path; $('csf-up').disabled = !r.parent; $('csf-up').dataset.path = r.parent || ''; }
+            list.textContent = '';
+            if (!r.ok) { return; }
+            fmsg.hidden = true;
+            at = r; $('csf-use').disabled = $('csf-new').disabled = false;
+            if (r.roots.length > 1) { r.roots.forEach(function (d) { list.append(row('fa-hdd', d, d)); }); }
+            r.entries.forEach(function (f) { list.append(row('fa-folder', f.name, f.path)); });
+            if (!r.entries.length) { var n = document.createElement('div'); n.className = 'mcf-empty'; n.textContent = 'No folders in here.'; list.append(n); }
+            if (r.truncated) { show(fmsg, 'info', 'Not every folder is shown. Type a path above to go further.'); }
+            $('csf-state').textContent = r.writable ? 'Echelon can write here' : 'Echelon may not write here yet';
+        });
+    }
+    function makeFolder() {
+        var name = $('csf-name').value.trim();
+        if (!at || $('csf-new').disabled) { return; }
+        if (!name || name === '.' || /[\/\\]|\.\./.test(name)) { show(fmsg, 'danger', 'Enter a name for the new folder, without slashes.'); return; }
+        send($('csf-new'), fmsg, 'Creating the folder ...', { t: 'mkdir', path: at.path.replace(/[\/\\]$/, '') + at.sep + name }).then(function (r) {
+            if (r.ok) { $('csf-name').value = ''; browse(r.path); }
+        });
+    }
+    function onEnter(id, run) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } }); }
+    function go() { browse($('csf-path').value.trim()); }
+    $('cs-browse').addEventListener('click', function () {
+        window.jQuery('#csf-modal').modal('show');
+        browse(/^(\/|[a-z]:[\/\\])/i.test($('cs-dir').value.trim()) ? $('cs-dir').value.trim() : '');
+    });
+    $('csf-up').addEventListener('click', function () { if (this.dataset.path) { browse(this.dataset.path); } });
+    $('csf-go').addEventListener('click', go); onEnter('csf-path', go);
+    $('csf-new').addEventListener('click', makeFolder); onEnter('csf-name', makeFolder);
+    $('csf-use').addEventListener('click', function () {
+        if (!at) { return; }
+        $('cs-dir').value = at.path;
+        window.jQuery('#csf-modal').modal('hide');
+        dmsg.hidden = true;
+    });
 })();

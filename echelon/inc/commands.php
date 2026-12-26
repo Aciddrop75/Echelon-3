@@ -21,6 +21,11 @@ if ('commands.php' === basename($_SERVER['SCRIPT_FILENAME'] ?? '') && !defined('
 class CommandsError extends Exception {}
 /** The target file exists and Echelon did not make it: the admin has to agree before it is replaced */
 class CommandsOverwrite extends CommandsError {}
+/** The folder on this machine is missing or closed: Echelon can create it ($path), or the server's owner has to run $cmd */
+class CommandsFolder extends CommandsError {
+    public $path, $cmd;
+    public function __construct($text, $path = '', $cmd = '') { parent::__construct($text); $this->path = $path; $this->cmd = $cmd; }
+}
 
 const CMD_MAX_BYTES = 5242880;                          // no bot writes a list anywhere near 5 MB
 const CMD_MARK = '<meta name="generator" content="Echelon bot commands">'; // how Echelon recognises its own page
@@ -259,7 +264,7 @@ function cmdDestClean(array $in) {
     }
     if (in_array('..', preg_split('#[/\\\\]#', $d['dir']), true)) { throw new CommandsError('The folder may not contain "..".'); }
     if ($d['how'] === 'folder') {
-        if (!preg_match('#^(/|[A-Za-z]:[/\\\\])#', $d['dir'])) { throw new CommandsError('Enter the full path of the website\'s folder, for example /var/www/html.'); }
+        $d['dir'] = cmdFolderPath($d['dir']);
         return $d;
     }
     $d['host'] = preg_replace('#^\w+://|/.*$#', '', $s('host'));
@@ -382,11 +387,61 @@ function cmdSshKey(array $d) {
     return preg_match('/Remote ([0-9a-f]{32}) is not equal/i', $err, $m) ? strtolower($m[1]) : '';
 }
 
+/** A full path as the admin typed it, without the slash at the end; throws when it is not one */
+function cmdFolderPath($dir) {
+    $dir = trim((string) $dir);
+    if (preg_match('/[\x00-\x1f\x7f]/', $dir)) { throw new CommandsError('The folder has a character that cannot be used.'); }
+    if (in_array('..', preg_split('#[/\\\\]#', $dir), true)) { throw new CommandsError('The folder may not contain "..".'); }
+    if (!preg_match('#^(/|[A-Za-z]:[/\\\\])#', $dir)) { throw new CommandsError('Enter the full path of the website\'s folder, for example /var/www/html.'); }
+    $cut = rtrim($dir, '/\\');
+    return $cut === '' ? '/' : (preg_match('/^[A-Za-z]:$/', $cut) ? $cut . '\\' : $cut); // "/" and "C:\" keep theirs
+}
+
+/** The nearest folder above (or at) this path that exists */
+function cmdFolderAbove($dir) {
+    while (!@is_dir($dir) && dirname($dir) !== $dir) { $dir = dirname($dir); }
+    return $dir;
+}
+
+/**
+ * Can Echelon put a page in this folder of this machine? Returns when it can, else throws what is wrong and what helps.
+ * @param bool $create make the folder (and those above it) when it is missing: owned by the web server, readable for all
+ */
+function cmdFolderCheck($dir, $create = false) {
+    $dir = cmdFolderPath($dir);
+    $user = mapcycleWebUser();
+    $unix = DIRECTORY_SEPARATOR === '/';
+    $q = "'" . str_replace("'", "'\\''", $dir) . "'"; // escapeshellarg() drops letters such as an umlaut in some locales
+    $g = $unix && function_exists('posix_getgrgid') ? @posix_getgrgid(posix_getegid()) : false;
+    $group = !empty($g['name']) ? $g['name'] : $user;
+    $windows = ' Give ' . $user . ' the right to change it (Properties, Security).';
+    clearstatcache();
+    if (@is_dir($dir)) {
+        if (@is_writable($dir)) { return; }
+        throw new CommandsFolder('The web server (' . $user . ') may not write to ' . $dir . '.' . ($unix ? ' A folder just for this page is safest, for example ' . rtrim($dir, '/') . '/commands. To open this one anyway, run this on the server once, then test again:' : $windows),
+            '', $unix ? 'sudo chgrp ' . $group . ' ' . $q . ' && sudo chmod g+w ' . $q : '');
+    }
+    if (@file_exists($dir)) { throw new CommandsError($dir . ' is a file, not a folder.'); }
+    $up = cmdFolderAbove($dir);
+    if (!@is_dir($up) || ($unix && !@is_executable($up))) { throw new CommandsError('The web server (' . $user . ') may not look in ' . $up . ', so Echelon cannot tell whether ' . $dir . ' is there.'); }
+    $todo = array();
+    for ($d = $dir; $d !== $up; $d = dirname($d)) { array_unshift($todo, $d); }
+    $text = 'The folder ' . $dir . ' does not exist' . (count($todo) > 1 ? ' (there is no ' . $todo[0] . ', so check the spelling)' : '') . '.';
+    if (!@is_writable($up)) {
+        throw new CommandsFolder($text . ' The web server (' . $user . ') may not create it in ' . $up . '.' . ($unix ? ' Run this on the server once, then test again:' : $windows),
+            '', $unix ? 'sudo install -d -o ' . $user . ' -g ' . $group . ' -m 755 ' . $q : '');
+    }
+    if (!$create) { throw new CommandsFolder($text, $dir); }
+    foreach ($todo as $d) {
+        if (!@mkdir($d, 0755) && !@is_dir($d)) { throw new CommandsError('The folder ' . $d . ' could not be created.'); }
+        @chmod($d, 0755); // whatever the umask says: the website has to be able to read it
+    }
+}
+
 /** Log in and open the folder; nothing is changed. Returns the page that is there now, null when there is none. */
 function cmdTargetRead(array $d, $pass) {
     if ($d['how'] === 'folder') {
-        if (!@is_dir($d['dir'])) { throw new CommandsError('The folder ' . $d['dir'] . ' was not found, or the web server (' . mapcycleWebUser() . ') may not look in it.'); }
-        if (!@is_writable($d['dir'])) { throw new CommandsError('The web server (' . mapcycleWebUser() . ') may not write to ' . $d['dir'] . '.'); }
+        cmdFolderCheck($d['dir']);
         $f = rtrim($d['dir'], '/\\') . DIRECTORY_SEPARATOR . $d['file'];
         return file_exists($f) ? (string) @file_get_contents($f, false, null, 0, 4096) : null;
     }

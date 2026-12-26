@@ -7,6 +7,8 @@
  *   src_file  path               read the list from a file on this machine
  *   src_text  text               use a list the admin picked on his own computer
  *   page      public, max, title, intro
+ *   browse    path               the folders in a folder of this machine
+ *   mkdir     path               create a folder on this machine
  *   check     + website fields   save them, log in and look, change nothing
  *   publish   + website fields   save them and put the page there; replace=1: also over a file Echelon did not make
  */
@@ -54,6 +56,21 @@ try {
         case 'page':
             cmdSet('page', $game, array('public' => empty($in['public']) ? 0 : 1, 'max' => max(0, min(100, (int) $str('max', 3))), 'title' => $str('title', 80), 'intro' => $str('intro', 280)));
             cmdJson(true);
+        case 'browse':
+            $path = $str('path', 400);
+            $r = mapcycleBrowse($path === '' ? '' : cmdFolderAbove(cmdFolderPath($path)));
+            if (isset($r['path'])) { $r += array('parent' => dirname($r['path']) !== $r['path'] ? dirname($r['path']) : ''); }
+            if ($r['ok']) {
+                $r['entries'] = array_values(array_filter($r['entries'], function ($f) { return $f['type'] === 'dir'; }));
+                $r['writable'] = is_writable($r['path']);
+            }
+            cmdJson($r['ok'], $r);
+        case 'mkdir':
+            $path = cmdFolderPath($str('path', 400));
+            $new = !@is_dir($path);
+            cmdFolderCheck($path, true);
+            if ($new) { echLog('commands', 'Folder ' . $path . ' created by ' . $who . '.'); }
+            cmdJson(true, array('path' => $path));
         case 'check':
         case 'publish':
             cmdDestSave($game, $in);
@@ -69,6 +86,8 @@ try {
     cmdJson(false, array('error' => 'Unknown request.'), 400);
 } catch (CommandsOverwrite $e) {
     cmdJson(false, array('error' => $e->getMessage(), 'replace' => true));
+} catch (CommandsFolder $e) {
+    cmdJson(false, array('error' => $e->getMessage(), 'mkdir' => $e->path, 'cmd' => $e->cmd));
 } catch (CommandsError $e) {
     cmdJson(false, array('error' => $e->getMessage()));
 }
