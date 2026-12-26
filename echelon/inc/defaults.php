@@ -40,7 +40,7 @@ if (!isset($email_config) || !is_array($email_config)) {
 
 ## Echelon version. Owned by the code (not inc/config.php) so an upgrade can never leave an old number behind.
 if (!defined('ECH_VERSION')) {
-    define('ECH_VERSION', 'v3.4.0');
+    define('ECH_VERSION', 'v3.4.1');
 }
 
 ## GitHub repository whose releases Settings > Updates installs (a fork can point this at itself in inc/config.php)
