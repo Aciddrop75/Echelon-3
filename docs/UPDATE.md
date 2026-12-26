@@ -1,10 +1,10 @@
-# Updating to Echelon 3.3.0
+# Updating to Echelon 3.4.0
 
-This guide upgrades an **existing** Echelon (Echelon 2, 3.0, 3.1, 3.2, 3.2.1, 3.2.2, 3.2.3 or 3.2.4) to **Echelon 3.3.0** on Linux or Windows. Your users, groups, servers, settings, map pictures and logo are kept. Your old files and database are saved first, and going back takes one command (Linux) or a few copy steps (Windows).
+This guide upgrades an **existing** Echelon (Echelon 2, 3.0, 3.1, 3.2, 3.2.1, 3.2.2, 3.2.3, 3.2.4 or 3.3.0) to **Echelon 3.4.0** on Linux or Windows. Your users, groups, servers, settings, map pictures and logo are kept. Your old files and database are saved first, and going back takes one command (Linux) or a few copy steps (Windows).
 
 > **Installing Echelon for the first time?** Use the [Install Guide](INSTALL.md) instead.
 
-> *About the pictures:* the terminal screenshots in this guide are real captures of the 3.2 package, so the version numbers in them read **v3.2** (and the footer picture reads **v3.2.1**). On your screen they read **v3.3.0**; everything else is the same.
+> *About the pictures:* the terminal screenshots in this guide are real captures of the 3.2 package, so the version numbers in them read **v3.2** (and the footer picture reads **v3.2.1**). On your screen they read **v3.4.0**; everything else is the same.
 
 **Quick links:** [Releases (download)](https://github.com/Aciddrop75/Echelon-3/releases/latest) · [Source code](https://github.com/Aciddrop75/Echelon-3) · [README](https://github.com/Aciddrop75/Echelon-3/blob/master/README.md) · [What is new (CHANGES)](https://github.com/Aciddrop75/Echelon-3/blob/master/CHANGES.md) · [Install Guide](INSTALL.md) · [User Guide (PDF)](Echelon-3-User-Guide.pdf) · [Report a problem](https://github.com/Aciddrop75/Echelon-3/issues)
 
@@ -26,7 +26,7 @@ This guide upgrades an **existing** Echelon (Echelon 2, 3.0, 3.1, 3.2, 3.2.1, 3.
 
 ## What changes for you in 3.2
 
-Echelon 3.2 was a security and clean-up release, 3.2.1 added one fix on top of it (*Write file* in Map Config now asks before it writes a map name that Map Config does not know), 3.2.2 fixed the Chat Logs page, 3.2.3 tidied that page up and fixed switching games on it, 3.2.4 gave every page the same look, and 3.3.0 lets Echelon update itself from the website. Nothing you use every day moves, but a few things behave differently (the first points are new in 3.2; **if you already run 3.2, only the last four points of this list are new for you; on 3.2.1 the last three, on 3.2.2 the last two, and on 3.2.3 only the last one**):
+Echelon 3.2 was a security and clean-up release, 3.2.1 added one fix on top of it (*Write file* in Map Config now asks before it writes a map name that Map Config does not know), 3.2.2 fixed the Chat Logs page, 3.2.3 tidied that page up and fixed switching games on it, 3.2.4 gave every page the same look, 3.3.0 lets Echelon update itself from the website, and 3.4.0 adds a page with the bot's commands for players. Nothing you use every day moves, but a few things behave differently (the first points are new in 3.2; **if you already run 3.2, only the last five points of this list are new for you; on 3.2.1 the last four, on 3.2.2 the last three, on 3.2.3 and 3.2.4 the last two, and on 3.3.0 only the last one**):
 
 * **Passwords are stored more safely.** New and changed passwords use bcrypt. Existing passwords keep working: each one is upgraded to bcrypt **the first time its owner signs in** after the upgrade. Nobody has to do anything.
 * **Going back after people have signed in.** An account whose password was upgraded can no longer sign in to Echelon 2, 3.0 or 3.1. If you go back, either restore the database from the backup as well (see [Going back](#going-back)) or reset the password of the affected users from the old Echelon.
@@ -46,7 +46,8 @@ Echelon 3.2 was a security and clean-up release, 3.2.1 added one fix on top of i
 * **Chat Logs works without extra setup (new in 3.2.2).** The Chat Logs page used to say *"The chatlogs table you asked for does not exist"* unless someone had added the chatlogger rows to the Echelon database by hand. It now reads B3's standard `chatlog` table when nothing is set. If your B3 uses other table names, enter them under *Table Settings* on the Chat Logs page; if a table cannot be read, the message now names it.
 * **Chat Logs fits the page and keeps you there when you switch game (new in 3.2.3).** The *Select* and *Talk Back* buttons are no longer cut off at the right edge. Switching game from the top bar while on Chat Logs (or any plugin page) now shows that page for the new game instead of a blank white page; if the plugin is not turned on for that game, you land on the dashboard with a message.
 * **Every page looks the same (new in 3.2.4).** All pages use the same full-width cards with the same left edge, gaps and header style (title on the left, the game name or an *Add* button on the right), and the same form layout. On a client's page the Penalties/Aliases card sits beside the Ban card on wide screens and lines up with it (with XLRStats turned on it used to drop underneath, narrower and out of line). List Management, Reports and Server Action have proper buttons. Nothing moved to a different page, and the database is unchanged.
-* **Updates from the website (new in 3.3.0).** **Settings > Updates** checks GitHub for a new release, shows what is new and installs it, and the dashboard tells admins about it. This upgrade still has to be done with Part A or Part B; later ones can come from the page. The Linux installer asks *Allow updates from the website?*: *yes* lets the website write to its own program folders, *no* keeps them read-only as before. See [Updating from the website](#updating-from-the-website).
+* **Updates from the website (new in 3.3.0).** **Settings > Updates** checks GitHub for a new release, shows what is new and installs it, and the dashboard tells admins about it. From 3.2.4 or older this upgrade still has to be done with Part A or Part B; later ones can come from the page. The Linux installer asks *Allow updates from the website?*: *yes* lets the website write to its own program folders, *no* keeps them read-only as before. See [Updating from the website](#updating-from-the-website).
+* **Bot commands page for players (new in 3.4.0).** It lists every command of the bot with what it does and the level it needs. Set it up under **Settings > Commands Page**: tell Echelon where the bot's `b3doc.html` is, choose what players see, and, if you like, let Echelon put the page on your website (a folder on the same server, FTPS, SFTP or FTP). Nothing is public until you switch it on or publish it. The dashboard has a tile for it.
 
 The full list is in [CHANGES.md](https://github.com/Aciddrop75/Echelon-3/blob/master/CHANGES.md). Your `inc/config.php` is kept as it is.
 
@@ -59,7 +60,7 @@ The full list is in [CHANGES.md](https://github.com/Aciddrop75/Echelon-3/blob/ma
 
     ![The footer shows the version](images/v32-footer.png)
 
-3. **Download Echelon 3.3.0** from the [latest release](https://github.com/Aciddrop75/Echelon-3/releases/latest) (`Echelon-3.3.0.zip`) and unpack it. You get a folder `Echelon-3` with `echelon/`, `installer/` and `docs/`. Or clone it: `git clone https://github.com/Aciddrop75/Echelon-3.git`.
+3. **Download Echelon 3.4.0** from the [latest release](https://github.com/Aciddrop75/Echelon-3/releases/latest) (`Echelon-3.4.0.zip`) and unpack it. You get a folder `Echelon-3` with `echelon/`, `installer/` and `docs/`. Or clone it: `git clone https://github.com/Aciddrop75/Echelon-3.git`.
 4. **Pick a quiet time.** Plan for 10 minutes on Linux and 20 to 30 minutes on Windows. The site is unavailable for a split second (Linux) or for as long as you copy files (Windows).
 
 ---
@@ -136,11 +137,11 @@ Options (`./install.sh --help` lists them all):
 
 ### A3. What is in the backup
 
-When it finishes, the installer prints the backup folder and the command that goes back. **Keep that folder until you are happy with Echelon 3.3.0.** It contains the database login, so it is private (root only, mode 700).
+When it finishes, the installer prints the backup folder and the command that goes back. **Keep that folder until you are happy with Echelon 3.4.0.** It contains the database login, so it is private (root only, mode 700).
 
 ![What is inside a backup folder](images/diagram-backup-folder.png)
 
-If the installer warns that some files of the old site "are not part of Echelon 3.3.0", it lists them in `files-not-carried-over.txt` (a typical entry is the old `install/` folder). Anything you changed inside program files, for example your own `.htaccess` lines, is only in the backup: re-apply it if you need it.
+If the installer warns that some files of the old site "are not part of Echelon 3.4.0", it lists them in `files-not-carried-over.txt` (a typical entry is the old `install/` folder). Anything you changed inside program files, for example your own `.htaccess` lines, is only in the backup: re-apply it if you need it.
 
 ### A4. If something fails: automatic rollback
 
@@ -152,7 +153,7 @@ Fix the cause (here: give the database user `CREATE`, `ALTER`, `INSERT` and `UPD
 
 ### A5. Check that it works
 
-Open your Echelon in a browser and sign in as usual. The footer must say **Echelon v3.3.0**. Then go on with [After the upgrade](#after-the-upgrade).
+Open your Echelon in a browser and sign in as usual. The footer must say **Echelon v3.4.0**. Then go on with [After the upgrade](#after-the-upgrade).
 
 ---
 
@@ -232,7 +233,7 @@ Replace `echelon` after `-u` with your `DBL_USERNAME` and the last word with you
 
 ### B6. Upgrade the database
 
-The script `installer\sql\echelon-upgrade.sql` adds what Echelon 3.3.0 needs (the database layout is the same as in 3.2, so on a 3.2 site it changes nothing). It never deletes anything and is safe to run twice.
+The script `installer\sql\echelon-upgrade.sql` adds what Echelon 3.4.0 needs (the database layout is the same as in 3.2, so on a 3.2 site it changes nothing). It never deletes anything and is safe to run twice.
 
 **phpMyAdmin:** click your Echelon database in the left list, **Import**, choose `echelon-upgrade.sql`, **Go**. You should see a green success message; the last result reads *Echelon 3 database upgrade finished*.
 
@@ -261,7 +262,7 @@ The last `echelon` is your database name.
 ### B8. Check that it works
 
 1. Open `http://localhost/echelon/` and sign in with your usual account.
-2. The footer says **Echelon v3.3.0**.
+2. The footer says **Echelon v3.4.0**.
 3. Open **Map Config**. You may be asked for the *Game files folder*: enter the folder where your game's `.pk3` files live (for example `C:\Games\UrbanTerror43\q3ut4`) and press *Save and get map pictures*. It must be on the same computer as the website.
 4. Open **World Player Map**. For city-level locations open **Maps & World Map** and follow the three MaxMind steps there.
 
@@ -344,11 +345,11 @@ sudo /var/backups/echelon/echelon-backup-20261204-110218-from-v3.1/revert.sh
 - [ ] `install` folder deleted
 - [ ] `echelon-upgrade.sql` run (Linux: done by the installer)
 - [ ] Write access for `lib`, `images\maps`, `images\custom`, `mapcycle` (IIS)
-- [ ] Signed in; the footer shows **Echelon v3.3.0**
+- [ ] Signed in; the footer shows **Echelon v3.4.0**
 - [ ] `ECH_TRUSTED_PROXIES` set if you use Cloudflare or another proxy
 - [ ] Mapcycle files checked under **Maps & World Map** (Windows)
-- [ ] Backup folder kept somewhere private until you are happy with 3.3.0
+- [ ] Backup folder kept somewhere private until you are happy with 3.4.0
 
 ---
 
-*Echelon 3 is a fork of [Echelon 2](https://github.com/dkman123/Echelon-2) by dkman123, built on the work of WatchMiltan, Eire32 and the Big Brother Bot team. Licence: GNU GPL v3 or later. Guide version 3.3.0.*
+*Echelon 3 is a fork of [Echelon 2](https://github.com/dkman123/Echelon-2) by dkman123, built on the work of WatchMiltan, Eire32 and the Big Brother Bot team. Licence: GNU GPL v3 or later. Guide version 3.4.0.*
