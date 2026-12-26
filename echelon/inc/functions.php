@@ -1339,7 +1339,9 @@ function navLink($href, $label, $icon, array $also = array(), $title = '') {
 /** Escape plain text for a page and make the web addresses in it clickable */
 function echLinks($text) {
     $out = '';
-    foreach (preg_split('~(https?://[^\s<>"\']*[^\s<>"\'.,;:!?)])~i', (string) $text, -1, PREG_SPLIT_DELIM_CAPTURE) as $i => $part) {
+    // a closing bracket belongs to the address only when it was opened in it
+    $url = '~(https?://(?:[^\s<>"\'()]|\([^\s<>"\'()]*\))*(?:\([^\s<>"\'()]*\)|[^\s<>"\'().,;:!?]))~i';
+    foreach (preg_split($url, (string) $text, -1, PREG_SPLIT_DELIM_CAPTURE) as $i => $part) {
         $part = htmlspecialchars($part, ENT_QUOTES);
         $out .= $i % 2 ? '<a href="' . $part . '" target="_blank" rel="noopener">' . $part . '</a>' : $part;
     }
