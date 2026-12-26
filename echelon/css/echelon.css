@@ -274,6 +274,7 @@ label { font-weight: 600; font-size: 13px; }
 
 /* alerts */
 .alert { border-radius: var(--radius); border: 1px solid; margin: 0 0 16px !important; padding: 12px 16px; }
+.alert.mt-3 { margin-top: 16px !important; }
 .alert-success { background: var(--al-ok-bg); border-color: var(--al-ok-line); color: var(--al-ok-text); }
 .alert-danger  { background: var(--al-bad-bg); border-color: var(--al-bad-line); color: var(--al-bad-text); }
 .alert-warning { background: var(--al-warn-bg); border-color: var(--al-warn-line); color: var(--al-warn-text); }
