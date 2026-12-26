@@ -19,7 +19,7 @@ if (!$member && !cmdIsPublic($game)) {
 $can_setup = $member && $mem->reqLevel('manage_settings');
 $opts = cmdPage($game);
 $doc = empty($no_games) ? cmdDoc($game) : null;
-if ($doc && !$member) { $doc = cmdForPlayers($doc, $opts['max']); }
+if ($doc && !$can_setup) { $doc = cmdForPlayers($doc, $opts['max']); }
 
 $e = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES); };
 $others = array(); // the sidebar has the game picker; visitors get links to the other public lists

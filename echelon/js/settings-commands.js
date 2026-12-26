@@ -31,12 +31,27 @@
             return d;
         });
     }
-    function reload() { setTimeout(function () { window.location.reload(); }, 900); }
+    /* What is typed but not saved yet in the sections other than the bot's list (compared with how the page was loaded) */
+    function unsaved() {
+        return Array.prototype.some.call(document.querySelectorAll('#cs-page input, #cs-page select, #cs-page textarea, #cs-dest input'), function (f) {
+            if (f.type === 'checkbox' || f.type === 'radio') { return f.checked !== f.defaultChecked; }
+            if (f.tagName === 'SELECT') { return !f.options[f.selectedIndex].defaultSelected; }
+            return f.value !== f.defaultValue;
+        });
+    }
 
     /* 1. the bot's list */
     var smsg = $('cs-source-msg'), read = $('cs-read'), pick = $('cs-pick');
-    function gotList(d) { if (d.ok) { show(smsg, 'success', d.count + ' commands read.'); reload(); } }
-    function readFile() { send(read, smsg, 'Reading ...', { t: 'src_file', path: $('cs-path').value }).then(gotList); }
+    function gotList(d) {
+        if (!d.ok) { return; }
+        show(smsg, 'success', d.count + ' commands read.');
+        $('cs-publish').disabled = false;
+        if (!unsaved()) { setTimeout(function () { window.location.reload(); }, 900); }
+    }
+    function readFile() {
+        if (read.disabled) { return; }
+        send(read, smsg, 'Reading ...', { t: 'src_file', path: $('cs-path').value }).then(gotList);
+    }
     read.addEventListener('click', readFile);
     document.querySelectorAll('.cs-found').forEach(function (b) {
         b.addEventListener('click', function () { $('cs-path').value = b.dataset.path; readFile(); });
@@ -53,7 +68,7 @@
     $('cs-page-save').addEventListener('click', function () {
         send(this, $('cs-page-msg'), 'Saving ...', {
             t: 'page', title: $('cs-title').value, intro: $('cs-intro').value, max: $('cs-max').value, public: $('cs-public').checked
-        }).then(function (d) { if (d.ok) { show($('cs-page-msg'), 'success', 'Saved.'); reload(); } });
+        }).then(function (d) { if (d.ok) { show($('cs-page-msg'), 'success', 'Saved.'); } });
     });
 
     /* 3. the website: only the questions that belong to the chosen way */
@@ -95,7 +110,10 @@
         var f = site('publish');
         f.replace = replace;
         send($('cs-publish'), dmsg, 'Publishing ...', f).then(function (d) {
-            if (d.replace && window.confirm(d.error)) { publish(true); return; }
+            if (d.replace) {
+                if (window.confirm(d.error)) { publish(true); } else { show(dmsg, 'info', 'Nothing was changed on your website. Choose another name for the page, or publish again to replace the file.'); }
+                return;
+            }
             if (!d.ok) { return; }
             if ($('cs-forget')) { $('cs-forget').checked = false; }
             if (d.warning) { show(dmsg, 'warning', 'The page was uploaded. ' + d.warning, d.url); return; }

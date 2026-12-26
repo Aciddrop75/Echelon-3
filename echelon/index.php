@@ -94,6 +94,7 @@ $first_visit = (($_SESSION['last_seen'] ?? 1) == 0 && ($_SESSION['username'] ?? 
     ## The commands page: everyone opens the list, admins are led to the setup when something is left to do ##
     $cmds = cmdDoc($game);
     $can_setup = $mem->reqLevel('manage_settings');
+    if ($cmds && !$can_setup) { $cmds = cmdForPlayers($cmds, cmdPage($game)['max']); }
     if ($cmds || $can_setup) :
         $cmds_old = $cmds && $can_setup && cmdOutdated($game, $game_name);
         $cmds_lbl = !$cmds ? 'Bot commands page for players' : ($cmds_old ? 'Bot commands (website copy is out of date)' : 'Bot commands'); ?>

@@ -114,7 +114,8 @@ require 'inc/header.php';
     <div class="card-header"><h5>3. Put it on your website</h5></div>
     <div class="card-body">
         <?php if ($last) : ?>
-            <p><?php if ($doc && cmdOutdated($game, $game_name)) : ?><i class="fas fa-exclamation-triangle text-warning mr-1"></i> The page on your website is out of date. Publish it again.
+            <p><?php if (!$doc) : ?><i class="fas fa-question-circle text-muted mr-1"></i> Without the bot's command list Echelon cannot tell whether the page on your website is up to date.
+            <?php elseif (cmdOutdated($game, $game_name)) : ?><i class="fas fa-exclamation-triangle text-warning mr-1"></i> The page on your website is out of date. Publish it again.
             <?php else : ?><i class="fas fa-check-circle text-success mr-1"></i> The page on your website is up to date.<?php endif; ?>
             Last published on <?php echo $e(date('j F Y, H:i', (int) $last['at'])); ?><?php if ($last['url'] !== '') : ?>: <a href="<?php echo $e($last['url']); ?>" target="_blank" rel="noopener"><?php echo $e($last['url']); ?></a><?php else : ?>.<?php endif; ?></p>
         <?php else : ?>
