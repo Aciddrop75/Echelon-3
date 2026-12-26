@@ -1,0 +1,10 @@
+/* Frame of the published page (the list itself is styled by commands.css) */
+:root { color-scheme: light dark; --bg: #f2f3f6; --card: #fff; --surface-2: #f8f9fb; --line: #e2e5eb; --line-soft: #eef0f4; --line-input: #b9c0cc; --text: #1b2230; --muted: #5d6679; --accent: #d9480f; --accent-text: #c2410c; --radius: 10px; --radius-sm: 7px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d1015; --card: #161a21; --surface-2: #1b2029; --line: #2a313c; --line-soft: #212733; --line-input: #46516a; --text: #e4e8ef; --muted: #9aa4b5; --accent: #ff7a3d; --accent-text: #ff8a52; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 36px 20px 28px; }
+h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.2; }
+.intro { max-width: 70ch; margin: 0 0 24px; color: var(--muted); }
+h1 + .cmd-tools { margin-top: 22px; }
+footer { color: var(--muted); font-size: 13px; }

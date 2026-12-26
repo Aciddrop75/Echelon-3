@@ -72,6 +72,7 @@ $brand_cls = $brand['custom'] ? ' brand-custom' . ($brand['only'] ? ' logo-only'
     <link rel="stylesheet" href="<?php echo PATH; ?>css/echelon.css?v=<?php echo $asset_v; ?>">
     <?php $skin_css = echThemeCss($skin); if($skin_css !== '') : ?><style id="ech-skin"><?php echo $skin_css; ?></style><?php endif; ?>
     <?php if(!empty($skin['css']) && $skin['slug'] !== ECH_THEME_CUSTOM) : ?><link rel="stylesheet" id="ech-skin-css" href="<?php echo PATH; ?>themes/<?php echo htmlspecialchars($skin['slug'], ENT_QUOTES); ?>/theme.css?v=<?php echo $asset_v; ?>"><?php endif; ?>
+    <?php foreach((array) ($page_css ?? array()) as $pcss) : ?><link rel="stylesheet" href="<?php echo PATH . htmlspecialchars($pcss, ENT_QUOTES); ?>?v=<?php echo $asset_v; ?>"><?php endforeach; ?>
     <?php if(isCD()) : ?><link rel="stylesheet" href="<?php echo PATH; ?>css/cd.css?v=<?php echo $asset_v; ?>"><?php endif; ?>
 
     <link rel="icon" href="<?php echo PATH; ?>favicon.ico">
@@ -140,6 +141,8 @@ $brand_cls = $brand['custom'] ? ' brand-custom' . ($brand['only'] ? ' logo-only'
                 if(is_file(ECH_ROOT.'lib/GeoIP.dat')) { navLink('map.php', 'World Player Map', 'globe-africa', array(), 'Player map'); }
             endif; ?>
 
+            <?php if(cmdGet('src', $game)) { navLink('commands.php', 'Bot Commands', 'keyboard', array(), 'What players can type in the game, and the level it needs'); } ?>
+
             <?php if($mem->reqLevel('penalties')) : ?>
             <p class="nav-group-title">Penalties</p>
             <?php
@@ -178,6 +181,7 @@ $brand_cls = $brand['custom'] ? ' brand-custom' . ($brand['only'] ? ' logo-only'
                 navLink('settings-games.php', 'Game Settings', 'gamepad');
                 navLink('settings-server.php', 'Server Settings', 'server');
                 navLink('settings-maps.php', 'Maps & World Map', 'globe-americas', array(), 'Game files folder and player location data');
+                if(empty($no_games)) { navLink('settings-commands.php', 'Commands Page', 'keyboard', array(), 'Show the bot commands to players and publish them on your website'); }
                 navLink('updates.php', 'Updates', 'sync', array(), 'Check for a new version of Echelon and install it');
             }
             navLink('me.php', 'My Account', 'user-circle', array(), 'Edit your account');
@@ -241,6 +245,7 @@ $brand_cls = $brand['custom'] ? ' brand-custom' . ($brand['only'] ? ' logo-only'
                 <button type="button" data-theme-set="dark" aria-pressed="false" title="Dark" aria-label="Dark theme"><i class="fas fa-moon"></i></button>
                 <button type="button" data-theme-set="system" aria-pressed="false" title="System (follow device)" aria-label="System theme"><i class="fas fa-desktop"></i></button>
             </div>
+            <?php if(cmdIsPublic($game)) : ?><a class="btn btn-light btn-sm mr-2" href="<?php echo PATH; ?>commands.php"><i class="fas fa-keyboard mr-1"></i> Bot Commands</a><?php endif; ?>
             <a class="btn btn-light btn-sm mr-2" href="<?php echo PATH; ?>pubbans.php"><i class="fas fa-book-open mr-1"></i> Public Ban List</a>
             <a class="btn btn-primary btn-sm" href="<?php echo PATH; ?>login.php"><i class="fas fa-sign-in-alt mr-1"></i> Login</a>
         <?php endif; ?>

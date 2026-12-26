@@ -300,7 +300,7 @@ if [ "$MODE" = upgrade ]; then
         find "$TARGET/mapcycle" -mindepth 1 -maxdepth 1 \( -type l -o -type f \) ! -name '.htaccess' ! -name 'README.txt' -exec cp -a {} "$STAGE/mapcycle/" \;
         ok "Kept $(find "$STAGE/mapcycle" -maxdepth 1 -type l | wc -l) mapcycle link(s)"
     fi
-    for f in "$TARGET"/lib/*.mmdb "$TARGET/lib/GeoIP.dat" "$TARGET/lib/log.txt"; do
+    for f in "$TARGET"/lib/*.mmdb "$TARGET/lib/GeoIP.dat" "$TARGET/lib/log.txt" "$TARGET"/lib/commands-*.json; do
         [ -f "$f" ] && cp -p "$f" "$STAGE/lib/$(basename "$f")"
     done
     if [ -d "$TARGET/lib/plugins" ]; then

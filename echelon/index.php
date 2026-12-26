@@ -90,6 +90,18 @@ $first_visit = (($_SESSION['last_seen'] ?? 1) == 0 && ($_SESSION['username'] ?? 
             <span><span class="num"><?php echo number_format($c[2]); ?></span><span class="lbl d-block"><?php echo $h($c[1]); ?></span></span>
         </a>
     <?php endforeach; ?>
+    <?php
+    ## The commands page: everyone opens the list, admins are led to the setup when something is left to do ##
+    $cmds = cmdDoc($game);
+    $can_setup = $mem->reqLevel('manage_settings');
+    if ($cmds || $can_setup) :
+        $cmds_old = $cmds && $can_setup && cmdOutdated($game, $game_name);
+        $cmds_lbl = !$cmds ? 'Bot commands page for players' : ($cmds_old ? 'Bot commands (website copy is out of date)' : 'Bot commands'); ?>
+        <a class="stat" id="tile-commands" href="<?php echo $cmds && !$cmds_old ? 'commands.php' : 'settings-commands.php'; ?>">
+            <span class="ico"><i class="fas fa-keyboard"></i></span>
+            <span><span class="num"><?php echo $cmds ? count($cmds['commands']) : 'Set up'; ?></span><span class="lbl d-block"><?php echo $h($cmds_lbl); ?></span></span>
+        </a>
+    <?php endif; ?>
 </div>
 
 <div class="dash-cols">
