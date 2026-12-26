@@ -1336,6 +1336,18 @@ function navLink($href, $label, $icon, array $also = array(), $title = '') {
        . '<i class="fas fa-'.htmlspecialchars($icon, ENT_QUOTES).'"></i><span>'.htmlspecialchars($label).'</span></a>';
 }
 
+/** Escape plain text for a page and make the web addresses in it clickable */
+function echLinks($text) {
+    $out = '';
+    // a closing bracket belongs to the address only when it was opened in it
+    $url = '~(https?://(?:[^\s<>"\'()]|\([^\s<>"\'()]*\))*(?:\([^\s<>"\'()]*\)|[^\s<>"\'().,;:!?]))~i';
+    foreach (preg_split($url, (string) $text, -1, PREG_SPLIT_DELIM_CAPTURE) as $i => $part) {
+        $part = htmlspecialchars($part, ENT_QUOTES);
+        $out .= $i % 2 ? '<a href="' . $part . '" target="_blank" rel="noopener">' . $part . '</a>' : $part;
+    }
+    return $out;
+}
+
 /**
  * Pagination controls (zero-based page numbers, matches totalPages()).
  */

@@ -140,7 +140,7 @@ $first_visit = (($_SESSION['last_seen'] ?? 1) == 0 && ($_SESSION['username'] ?? 
 <?php if (!empty($config['cosmos']['newsfeed'])) : ?>
 <section class="card">
     <div class="card-header"><h5>Announcements</h5></div>
-    <div class="card-body news-body"><?php echo $h($config['cosmos']['newsfeed']); ?></div>
+    <div class="card-body news-body"><?php echo echLinks($config['cosmos']['newsfeed']); ?></div>
 </section>
 <?php endif; ?>
 

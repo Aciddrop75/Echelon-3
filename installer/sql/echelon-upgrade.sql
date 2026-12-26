@@ -85,6 +85,12 @@ SET @s := IF((SELECT IFNULL(MAX(CHARACTER_MAXIMUM_LENGTH), 0) FROM information_s
              'ALTER TABLE ech_users MODIFY password VARCHAR(64) NOT NULL');
 PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
 
+-- 5f. New in 3.4.1: the standard announcement on the dashboard sends error reports to the Echelon 3 repository.
+--     An announcement you wrote yourself is not touched.
+UPDATE ech_config SET value = 'Echelon has been updated. Please report errors at https://github.com/Aciddrop75/Echelon-3/issues -Aciddrop'
+ WHERE name = 'newsfeed' AND TRIM(value) IN ('Echelon has been updated. Please report errors at https://github.com/miltann/Echelon-2.  -WatchMiltan',
+                                                'Echelon has been updated. Please report errors at https://github.com/miltann/Echelon-2. -WatchMiltan');
+
 -- 6. Record the schema version (also used by the installer to see what it is dealing with)
 INSERT INTO ech_config (name, value)
 SELECT 'schema_version', '3.2' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM ech_config WHERE name = 'schema_version');
