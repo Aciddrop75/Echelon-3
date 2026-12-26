@@ -43,6 +43,7 @@ To go back to the old version later:  sudo <backup folder>/revert.sh
 EOF
 }
 
+PAGE_DIRS=()
 TARGET=""; BACKUP_ROOT=""; WEB_GROUP=""; URL=""; WEB_UPDATES=""; KEEP_OLD=0; CHECK_ONLY=0
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -317,6 +318,11 @@ if [ "$MODE" = upgrade ]; then
             [ -d "$STAGE/themes/$(basename "$d")" ] || { cp -a "$d" "$STAGE/themes/"; ok "Kept your theme folder $(basename "$d")"; }
         done
     fi
+    # a folder of your own that holds the bot commands page (Settings > Commands Page)
+    for d in "$TARGET"/*/; do
+        n="$(basename "$d")"
+        if [ ! -L "${d%/}" ] && [ ! -e "$STAGE/$n" ] && grep -qsF 'content="Echelon bot commands"' "$d"*.htm*; then cp -a "$d" "$STAGE/"; PAGE_DIRS+=("$n"); ok "Kept your commands page folder $n"; fi
+    done
     rm -rf -- "$STAGE/install"   # the web installer must not stay on a working site
     # what the old tree had that the new one does not (stays in the backup)
     comm -23 <(cd "$TARGET" && find . -type f ! -path './images/maps/*' ! -path './inc/update/*' ! -name 'version-check.txt' ! -name 'update-check.json' ! -name 'worldmap-cache.json' | sort) \
@@ -350,6 +356,7 @@ find "$STAGE/images/maps" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'READM
 find "$STAGE/images/custom" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec chmod 664 {} +
 find "$STAGE/mapcycle" -maxdepth 1 -type f ! -name '.htaccess' ! -name 'README.txt' -exec chmod 664 {} +
 [ -f "$STAGE/lib/log.txt" ] || { : > "$STAGE/lib/log.txt"; chmod 664 "$STAGE/lib/log.txt"; }
+for n in ${PAGE_DIRS[@]+"${PAGE_DIRS[@]}"}; do chmod 775 "$STAGE/$n"; done
 if [ "$WEB_UPDATES" = yes ]; then
     # replacing a file needs write access to its folder, not to the file
     find "$STAGE" -type d -exec chmod 775 {} +

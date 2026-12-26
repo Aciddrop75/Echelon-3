@@ -149,8 +149,11 @@ require 'inc/header.php';
             </div>
             <div class="row">
                 <div class="col-md-8 field"><label for="cs-dir">Folder of the website</label>
-                    <input type="text" class="form-control" id="cs-dir" spellcheck="false" value="<?php echo $e($dest['dir']); ?>">
-                    <small class="form-hint" data-for="folder">The full path on this server. The web server (<?php echo $e(mapcycleWebUser()); ?>) must be allowed to write there.</small>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="cs-dir" spellcheck="false" value="<?php echo $e($dest['dir']); ?>">
+                        <div class="input-group-append" data-for="folder"><button type="button" class="btn btn-outline-secondary" id="cs-browse"><i class="fas fa-folder-open mr-1"></i> Browse&hellip;</button></div>
+                    </div>
+                    <small class="form-hint" data-for="folder">The full path on this server. If the folder does not exist yet, <em>Save and test the connection</em> offers to create it.</small>
                     <small class="form-hint" data-for="ftps sftp ftp">Often <code>public_html</code>, <code>www</code> or <code>htdocs</code>. Leave it empty if the login already starts in the right folder.</small></div>
                 <div class="col-md-4 field"><label for="cs-file">Name of the page</label>
                     <input type="text" class="form-control" id="cs-file" spellcheck="false" value="<?php echo $e($dest['file']); ?>"></div>
@@ -169,5 +172,31 @@ require 'inc/header.php';
         <div class="alert mt-3 mb-0" id="cs-dest-msg" role="status" hidden></div>
     </div>
 </section>
+
+<div class="modal fade mcf-pick" id="csf-modal" tabindex="-1" role="dialog" aria-labelledby="csf-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="csf-title">Choose the folder of the website</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+            <div class="modal-body">
+                <div class="mcf-bar">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="csf-up" title="Up one folder" aria-label="Up one folder"><i class="fas fa-level-up-alt"></i></button>
+                    <input type="text" class="form-control form-control-sm" id="csf-path" spellcheck="false" autocomplete="off" aria-label="Folder">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="csf-go">Go</button>
+                </div>
+                <div class="mcf-list" id="csf-list" aria-label="Folders"></div>
+                <div class="mcf-bar" style="border-bottom:0;border-top:1px solid var(--line-soft)">
+                    <input type="text" class="form-control form-control-sm" id="csf-name" spellcheck="false" autocomplete="off" maxlength="80" placeholder="Name of a new folder in here" aria-label="Name of a new folder">
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="csf-new"><i class="fas fa-folder-plus mr-1"></i> Create folder</button>
+                </div>
+                <div class="px-3 pb-3"><div class="alert mb-0" id="csf-msg" role="status" hidden></div></div>
+            </div>
+            <div class="modal-footer">
+                <span class="mcf-chosen" id="csf-state"></span>
+                <button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="csf-use" disabled>Use this folder</button>
+            </div>
+        </div>
+    </div>
+</div>
 <script type="application/json" id="cs-data"><?php echo json_encode(array('game' => $game)); ?></script>
 <?php require 'inc/footer.php'; ?>
